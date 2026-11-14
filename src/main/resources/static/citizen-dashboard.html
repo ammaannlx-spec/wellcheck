@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citizen Dashboard – WellCheck</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+      <div>
+        <div class="eyebrow">Citizen Disaster Dashboard</div>
+        <h1 style="margin:0 0 4px 0">Local Situation Overview</h1>
+        <p class="muted" style="margin:0">📍 Selected Location: <b id="loc-name" style="color:var(--navy)">Location not selected</b> · <span id="current-date"></span></p>
+      </div>
+      <div>
+        <a href="report-incident.html" class="btn crit">⚠️ Report Incident</a>
+        <a href="index.html" class="btn o sm">Change Location</a>
+      </div>
+    </div>
+
+    <!-- KPI Summary Grid: Loaded dynamically from database -->
+    <div class="grid g4" id="kpi-grid">
+      <div class="card"><span class="muted">Active Warnings</span><h2 id="k-alerts">—</h2></div>
+      <div class="card"><span class="muted">Nearby Incidents</span><h2 id="k-incidents">—</h2></div>
+      <div class="card"><span class="muted">Verified Incidents</span><h2 id="k-verified">—</h2></div>
+      <div class="card"><span class="muted">Available Relief Camps</span><h2 id="k-relief">—</h2></div>
+    </div>
+
+    <div class="grid g2" style="margin-top:20px;">
+      <div class="grid">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0">Live Disaster Map</h3>
+            <a href="citizen-map.html" class="btn o sm">Fullscreen Map &rarr;</a>
+          </div>
+          <div id="mini" style="height:320px;"></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0">Nearby Incidents</h3>
+            <a href="my-reports.html" style="font-size:13px; font-weight:600;">Track My Submissions &rarr;</a>
+          </div>
+          <div id="incident-list"><div class="sk"></div></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0">Official Warnings</h3>
+            <a href="alerts.html" style="font-size:13px; font-weight:600;">All Alerts &rarr;</a>
+          </div>
+          <div id="alerts-list"><div class="sk"></div></div>
+        </div>
+
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0">Weather &amp; Water Status</h3>
+            <a href="weather-water.html" style="font-size:13px; font-weight:600;">Details &rarr;</a>
+          </div>
+          <div id="weather-summary"><div class="sk"></div></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:12px">Quick Citizen Actions</h3>
+          <div class="grid" style="grid-template-columns:1fr 1fr; gap:8px;">
+            <a href="report-incident.html" class="btn sm" style="text-align:center">Report Incident</a>
+            <a href="relief-centres.html" class="btn o sm" style="text-align:center">Relief Centres</a>
+            <a href="roads-routes.html" class="btn o sm" style="text-align:center">Safe Routes</a>
+            <a href="safety-guides.html" class="btn o sm" style="text-align:center">Safety Guides</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    $('#current-date').textContent = new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    let loc = getLoc() || { name: 'Default Region', lat: 12.9716, lng: 77.5946 };
+    $('#loc-name').textContent = loc.name;
+
+    const map = L.map('mini').setView([loc.lat, loc.lng], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map);
+    L.marker([loc.lat, loc.lng]).addTo(map).bindPopup('<b>Selected Location</b><br>' + loc.name).openPopup();
+
+    (async () => {
+      const data = await api(`/dashboard?lat=${loc.lat}&lng=${loc.lng}`);
+      
+      // Update KPIs from actual database response
+      if (data) {
+        $('#k-alerts').textContent = data.activeAlerts ?? 0;
+        $('#k-incidents').textContent = data.nearbyIncidents ?? 0;
+        $('#k-verified').textContent = data.verified ?? 0;
+        $('#k-relief').textContent = data.reliefCentres ?? 0;
+      } else {
+        $('#k-alerts').textContent = '0';
+        $('#k-incidents').textContent = '0';
+        $('#k-verified').textContent = '0';
+        $('#k-relief').textContent = '0';
+      }
+
+      // Populate Incident List
+      const list = $('#incident-list');
+      const incidents = data?.incidents || [];
+      if (!incidents.length) {
+        list.innerHTML = '<div class="empty">No incidents reported nearby.</div>';
+      } else {
+        list.innerHTML = '';
+        incidents.forEach(inc => {
+          const col = inc.severity === 'critical' ? '#DC2626' : (inc.severity === 'high' ? '#EA580C' : '#D97706');
+          L.circleMarker([inc.lat, inc.lng], { color: col, radius: 8, fillOpacity: 0.8 })
+            .bindPopup(`<b>${inc.title}</b><br>Severity: ${inc.severity}<br>Status: ${inc.status}`).addTo(map);
+          list.innerHTML += `
+            <div style="padding:10px 0; border-bottom:1px solid var(--bd); display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <span class="badge b-${inc.severity}">${inc.severity}</span>
+                <b>${inc.title}</b>
+                <div class="muted" style="font-size:12px; margin-top:2px;">Status: ${inc.status}</div>
+              </div>
+              <a href="citizen-map.html" class="btn o sm">View</a>
+            </div>
+          `;
+        });
+      }
+
+      // Populate Alerts
+      const alerts = await api('/alerts') || [];
+      const aList = $('#alerts-list');
+      if (!alerts.length) {
+        aList.innerHTML = '<div class="empty">No active warnings published for this area.</div>';
+      } else {
+        aList.innerHTML = alerts.slice(0, 3).map(a => `
+          <div style="padding:10px; border-left:4px solid var(--crit); background:#FEF2F2; border-radius:4px; margin-bottom:8px;">
+            <span class="badge b-${a.severity}">${a.severity}</span>
+            <b>${a.title}</b>
+            <p class="muted" style="margin:4px 0 0; font-size:12px">${a.source || 'Official Source'} · ${a.areas || ''}</p>
+          </div>
+        `).join('');
+      }
+
+      // Populate Weather
+      const w = await api('/weather');
+      const wBox = $('#weather-summary');
+      if (w) {
+        wBox.innerHTML = `
+          <div style="font-size:14px; line-height:1.6">
+            <div>🌧 <b>Rainfall:</b> ${w.rainfall24h}</div>
+            <div>🌊 <b>River Gauge:</b> ${w.riverLevel}</div>
+            <div>💧 <b>Reservoir:</b> ${w.reservoirStatus}</div>
+            <p class="muted" style="font-size:11px; margin:8px 0 0 0">Source: ${w.source}</p>
+          </div>
+        `;
+      } else {
+        wBox.innerHTML = '<div class="empty">No live meteorological data available.</div>';
+      }
+    })();
+  </script>
+</body>
+</html>

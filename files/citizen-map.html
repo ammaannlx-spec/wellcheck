@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live Map – WellCheck</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"></head><body><div class="wrap">
+<h1>Live Disaster Map</h1><div class="card" style="margin-bottom:12px;display:flex;gap:16px;flex-wrap:wrap"><label><input type=checkbox data-t=incident checked style="width:auto"> Incidents</label><label><input type=checkbox data-t=relief checked style="width:auto"> Relief centres</label><button class="btn o" id="me">◎ My location</button><span class="muted" id="st"></span></div><div id="map"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script><script src="js/app.js"></script><script>
+const l=getLoc()||{lat:12.9716,lng:77.5946};const m=L.map('map').setView([l.lat,l.lng],11);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(m);
+const G={incident:L.layerGroup().addTo(m),relief:L.layerGroup().addTo(m)};const col={critical:'#DC2626',high:'#EA580C',medium:'#D97706',low:'#16A34A'};
+$$('[data-t]').forEach(c=>c.onchange=()=>c.checked?G[c.dataset.t].addTo(m):m.removeLayer(G[c.dataset.t]));
+$('#me').onclick=()=>navigator.geolocation.getCurrentPosition(p=>m.setView([p.coords.latitude,p.coords.longitude],13),()=>toast('Location permission denied'));
+(async()=>{const d=await api(`/map?lat=${l.lat}&lng=${l.lng}`);if(!d){$('#st').textContent='Backend not connected — no incident data.';return}
+d.incidents.forEach(i=>L.circleMarker([i.lat,i.lng],{color:col[i.severity],radius:9}).bindPopup(`<b>${i.title}</b><br>Severity: ${i.severity}`).addTo(G.incident));
+d.relief.forEach(r=>L.marker([r.lat,r.lng]).bindPopup(r.name).addTo(G.relief))})();
+</script></body></html>

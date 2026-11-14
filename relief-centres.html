@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nearby Relief Centres – WellCheck</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+      <div>
+        <div class="eyebrow">Shelter &amp; Humanitarian Support</div>
+        <h1 style="margin:0 0 4px 0">Operational Relief Centres</h1>
+        <p class="muted" style="margin:0">Verified government shelters providing food, clean drinking water, dry clothing, and medical aid.</p>
+      </div>
+      <div>
+        <a href="citizen-dashboard.html" class="btn o sm">&larr; Dashboard</a>
+      </div>
+    </div>
+
+    <div class="grid g3" id="relief-grid">
+      <div class="sk"></div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    (async () => {
+      const grid = $('#relief-grid');
+      const centres = await api('/relief') || [];
+      if (!centres.length) {
+        grid.innerHTML = '<div class="empty">No relief shelters currently recorded in this area. New shelters appear as designated by district authorities.</div>';
+        return;
+      }
+      grid.innerHTML = centres.map(c => `
+        <div class="card" style="border-top:4px solid var(--p);">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <h3 style="margin:0 0 6px 0; font-size:18px;">${c.name}</h3>
+            <span class="badge b-low">${c.status || 'Active'}</span>
+          </div>
+          <p class="muted" style="font-size:13px; margin:0 0 12px 0;">📍 ${c.address}</p>
+          
+          <div style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
+              <span>Capacity Occupancy</span>
+              <b>${c.occupied || 0} / ${c.capacity || 0} persons</b>
+            </div>
+            <div class="meter"><i style="width:${Math.round(((c.occupied||0)/(c.capacity||1))*100)}%; background:var(--p);"></i></div>
+          </div>
+
+          <div style="font-size:13px; line-height:1.6; margin-bottom:14px;">
+            <div>🛏 <b>Available Beds:</b> ${c.beds || 0}</div>
+            <div>🍲 <b>Food &amp; Water:</b> ${c.food || 'Available'}</div>
+            <div>🩺 <b>Medical Unit:</b> ${c.medical || 'First Aid'}</div>
+            <div>📞 <b>Helpline:</b> ${c.contact || '112'}</div>
+          </div>
+
+          <a href="roads-routes.html" class="btn sm" style="width:100%; text-align:center;">Get Safe Directions</a>
+        </div>
+      `).join('');
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incident Report Details – WellCheck</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+</head>
+<body>
+  <div class="wrap" style="max-width:860px; margin:32px auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:12px;">
+      <div>
+        <div class="eyebrow">Report Verification Dossier</div>
+        <h1 style="margin:0 0 4px 0">Incident Reference: <span id="r-ref">Loading…</span></h1>
+        <p class="muted" style="margin:0" id="r-subtext">Submitted report dossier</p>
+      </div>
+      <a href="my-reports.html" class="btn o sm">&larr; Back to My Reports</a>
+    </div>
+
+    <div class="grid g2" style="gap:20px;">
+      <div class="grid" style="gap:20px;">
+        <div class="card">
+          <h3>Incident Summary</h3>
+          <table class="tb">
+            <tr><th style="width:35%">Category</th><td id="r-cat">--</td></tr>
+            <tr><th>Status</th><td><span class="badge" id="r-status">--</span></td></tr>
+            <tr><th>Location</th><td id="r-loc">--</td></tr>
+            <tr><th>Description</th><td id="r-desc">--</td></tr>
+          </table>
+        </div>
+
+        <div class="card">
+          <h3>Status Timeline</h3>
+          <div id="r-timeline" style="padding-left:14px; border-left:3px solid var(--p); line-height:1.7; font-size:14px;">
+            <div class="sk"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid" style="gap:20px;">
+        <div class="card">
+          <h3>Reported Map Location</h3>
+          <div id="mini" style="height:220px; border-radius:6px;"></div>
+        </div>
+        <div class="card">
+          <h3>Uploaded Evidence</h3>
+          <div id="r-media" style="background:#f8fafc; min-height:160px; border-radius:6px; display:flex; align-items:center; justify-content:center; color:var(--t2); border:1px solid var(--bd); padding:10px;">
+            <span class="muted">No media attachment uploaded with this report.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    const m = L.map('mini').setView([19.0760, 72.8777], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(m);
+    let marker = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      let reportId = urlParams.get('id');
+      if (reportId && typeof reportId === 'string' && reportId.startsWith('WC-')) {
+        reportId = parseInt(reportId.replace('WC-', ''), 10) - 1000;
+      }
+
+      // If no ID passed, try to fetch the most recent report from my-reports
+      if (!reportId) {
+        const myReps = await api('/reports/my');
+        if (myReps && myReps.length) {
+          reportId = myReps[myReps.length - 1].numericId || 1;
+        } else {
+          reportId = 1;
+        }
+      }
+
+      const r = await api('/reports/' + reportId);
+      if (!r) {
+        $('#r-ref').textContent = 'Not Found';
+        $('#r-subtext').textContent = 'Report record does not exist or has been archived.';
+        return;
+      }
+
+      $('#r-ref').textContent = r.id || ('WC-' + (1000 + reportId));
+      $('#r-subtext').textContent = 'Submitted on ' + (r.createdAt ? r.createdAt.substring(0, 10) : 'Recent');
+      $('#r-cat').textContent = r.category || 'General';
+      $('#r-status').textContent = r.status || 'Submitted';
+      $('#r-status').className = 'badge ' + (r.status === 'Verified' ? 'b-low' : (r.status === 'Under Review' ? 'b-med' : 'b-high'));
+      $('#r-loc').textContent = (r.locality || '') + (r.city ? ', ' + r.city : '');
+      $('#r-desc').textContent = r.description || r.title || 'No description provided';
+
+      // Map marker
+      if (r.lat && r.lng) {
+        m.setView([r.lat, r.lng], 14);
+        marker = L.marker([r.lat, r.lng]).addTo(m).bindPopup(`<b>${r.title || r.category}</b><br>${r.locality || ''}`).openPopup();
+      }
+
+      // Timeline
+      const tl = r.timeline || [];
+      if (tl.length) {
+        $('#r-timeline').innerHTML = tl.map(t => `
+          <div style="margin-bottom:8px;">
+            <b>${t.status}:</b> ${t.desc || t.description || 'Status registered'} <br>
+            <span class="muted" style="font-size:12px;">${t.time || ''}</span>
+          </div>
+        `).join('');
+      } else {
+        $('#r-timeline').innerHTML = `
+          <div><b>Submitted:</b> Report registered into central emergency dispatch.<br><span class="muted" style="font-size:12px;">Recent</span></div>
+        `;
+      }
+
+      // Evidence media
+      if (r.photoUrl) {
+        $('#r-media').innerHTML = `<img src="${r.photoUrl}" style="max-width:100%; max-height:220px; border-radius:4px; object-fit:cover;" alt="Report Evidence">`;
+      } else if (r.videoUrl) {
+        $('#r-media').innerHTML = `<video src="${r.videoUrl}" controls style="max-width:100%; max-height:220px; border-radius:4px;"></video>`;
+      }
+    });
+  </script>
+</body>
+</html>

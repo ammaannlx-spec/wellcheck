@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard – WellCheck</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"></head><body><div class="wrap">
+<div class="eyebrow">Citizen Dashboard</div><h1>Welcome</h1><p class="muted">📍 <b id="loc">No location selected</b> · <span id="d"></span> · <a href="index.html">Change location</a></p>
+<div class="grid g4" id="kpi"></div><br>
+<div class="grid g2"><div class="grid"><div class="card"><h3>Local Map</h3><div id="mini"></div></div><div class="card"><h3>Recent Alerts &amp; Nearby Incidents</h3><div id="inc" class="empty">Loading…</div></div><div class="card"><h3>Weather &amp; Water</h3><div class="empty">No data source connected yet.</div></div></div>
+<div class="grid"><div class="card"><h3>Quick Actions</h3><div class="grid"><a class="btn" href="report.html">Report Incident</a><a class="btn o" href="citizen-map.html">View Live Map</a><a class="btn o" href="my-reports.html">Track My Reports</a><a class="btn o" href="relief.html">Find Relief Centres</a><a class="btn o" href="guides.html">Safety Guides</a><a class="btn o" href="routes.html">Find Safe Routes</a></div></div><div class="card"><h3>Emergency Information</h3><p>National emergency: <b>112</b><br>Disaster helpline: <b>1070</b></p></div></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script><script src="js/app.js"></script><script>
+$('#d').textContent=new Date().toLocaleDateString('en-IN',{dateStyle:'full'});const l=getLoc();
+if(l){$('#loc').textContent=l.name;const m=L.map('mini').setView([l.lat,l.lng],12);L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(m);L.marker([l.lat,l.lng]).addTo(m)}else $('#mini').outerHTML='<div class="empty">Select a location from the homepage.</div>';
+(async()=>{const d=l&&await api(`/dashboard?lat=${l.lat}&lng=${l.lng}`);const k=d||{};
+$('#kpi').innerHTML=[['Active Alerts','activeAlerts'],['Nearby Incidents','nearbyIncidents'],['Verified Incidents','verified'],['Nearby Relief Centres','reliefCentres']].map(([t,x])=>`<div class="card"><span class="muted">${t}</span><h2>${k[x]??'—'}</h2></div>`).join('');
+$('#inc').textContent=d?(d.incidents?.length?'':'No incidents reported nearby.'):'Backend not connected — no records to show.';
+(d?.incidents||[]).forEach(i=>$('#inc').insertAdjacentHTML('beforeend',`<p><span class="badge b-${i.severity}">${i.severity}</span> ${i.title}</p>`))})();
+</script></body></html>

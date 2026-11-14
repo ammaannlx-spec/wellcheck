@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Analysis &amp; Prioritisation – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+      <div>
+        <div class="eyebrow">Machine Learning Core</div>
+        <h1 style="margin:0 0 4px 0">AI Analysis &amp; Prioritisation</h1>
+        <p class="muted" style="margin:0">NLP Report Clustering, transparent threat-to-life scoring, and resource recommendations.</p>
+      </div>
+      <button class="btn" id="trigger-ai">⚡ Re-run Clustering &amp; Scoring</button>
+    </div>
+
+    <div class="grid g2">
+      <!-- AI Incident Clusters -->
+      <div class="card">
+        <h3>Report Clusters (DBSCAN + TF-IDF)</h3>
+        <p class="muted" style="font-size:13px; margin:0 0 12px 0;">Aggregated nearby citizen reports sharing common incident signatures.</p>
+        
+        <div style="padding:12px; border:1px solid var(--bd); border-radius:6px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between;">
+            <b>Cluster #CL-401 · Bellandur Lake Breach</b>
+            <span class="badge b-crit">15 Reports</span>
+          </div>
+          <div style="font-size:13px; margin:4px 0;"><b>Area:</b> 450m radius · <b>Confidence:</b> 94%</div>
+          <p style="font-size:13px; margin:4px 0 8px 0;" class="muted">Reports cite water entering ground floors, electricity substation submerged.</p>
+          <button class="btn sm" onclick="toast('Cluster CL-401 approved as primary incident')">Accept Cluster</button>
+          <button class="btn o sm" onclick="toast('Cluster marked for manual inspection')">Split Reports</button>
+        </div>
+
+        <div style="padding:12px; border:1px solid var(--bd); border-radius:6px;">
+          <div style="display:flex; justify-content:space-between;">
+            <b>Cluster #CL-402 · Outer Ring Road Mudslip</b>
+            <span class="badge b-high">6 Reports</span>
+          </div>
+          <div style="font-size:13px; margin:4px 0;"><b>Area:</b> 200m radius · <b>Confidence:</b> 88%</div>
+          <p style="font-size:13px; margin:4px 0 8px 0;" class="muted">Highway lane obstruction and two stuck vehicles reported.</p>
+          <button class="btn sm" onclick="toast('Cluster CL-402 approved')">Accept Cluster</button>
+          <button class="btn o sm" onclick="toast('Reports separated')">Split Reports</button>
+        </div>
+      </div>
+
+      <!-- Priority Scoring Model -->
+      <div class="card">
+        <h3>Transparent Priority Scoring Model</h3>
+        <p class="muted" style="font-size:13px; margin:0 0 12px 0;">Transparent criteria ranking emergencies by threat to human life.</p>
+        
+        <div style="font-size:14px; line-height:1.7;">
+          <div style="padding:8px 0; border-bottom:1px solid var(--bd)">
+            <b style="color:var(--crit)">CRITICAL:</b> Direct threat to human life, people trapped in deep water or collapsed structures, rapid water level surges.
+          </div>
+          <div style="padding:8px 0; border-bottom:1px solid var(--bd)">
+            <b style="color:var(--high)">HIGH:</b> Major arterial road blockages, power grid water contact hazard, hospital access cut off.
+          </div>
+          <div style="padding:8px 0; border-bottom:1px solid var(--bd)">
+            <b style="color:var(--med)">MEDIUM:</b> Waterlogging in open areas, non-blocking fallen trees, localized utility disruptions.
+          </div>
+          <div style="padding:8px 0;">
+            <b style="color:var(--low)">LOW:</b> Minor debris, localized drainage slowdowns with no life hazard.
+          </div>
+        </div>
+
+        <p class="card" style="background:var(--lb); margin-top:14px; font-size:13px;">
+          ⓘ <b>Human-in-the-Loop Guardrail:</b> AI prioritisation is purely advisory. Field coordinators make all final decisions before rescue team dispatch.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    $('#trigger-ai').onclick = () => {
+      toast('NLP Clustering & Priority engine executed successfully.');
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Roads &amp; Routes Coordination – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div class="eyebrow">Corridor Operations</div>
+    <h1>Roads &amp; Emergency Routes Coordination</h1>
+    <p class="muted">Manage road closures, declare green corridors for rescue vehicles, and calculate detour accessibility.</p>
+
+    <div id="out"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    listPage({
+      api: '/roads',
+      cols: ['ID', 'Road', 'Status', 'Cause', 'Alternate'],
+      actions: [
+        { t: 'Declare Open', key: 'open' },
+        { t: 'Emergency Closure', key: 'close' }
+      ]
+    });
+  </script>
+</body>
+</html>

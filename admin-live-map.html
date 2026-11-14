@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Operations Map – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+      <div>
+        <div class="eyebrow">GIS Command Console</div>
+        <h1 style="margin:0 0 4px 0">Live Operations GIS Map</h1>
+        <p class="muted" style="margin:0">Real-time overlay of verified incidents, aerial drone detections, rescue teams, road blockages, and relief centres.</p>
+      </div>
+      <div>
+        <button class="btn sm" id="btn-refresh">Refresh Feeds</button>
+      </div>
+    </div>
+
+    <div id="map" style="height:76vh; border-radius:8px;"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    const map = L.map('map').setView([19.0760, 72.8777], 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(map);
+
+    const col = { critical: '#DC2626', high: '#EA580C', medium: '#D97706', low: '#16A34A' };
+    let markersLayer = L.layerGroup().addTo(map);
+
+    async function loadOperationsMap() {
+      markersLayer.clearLayers();
+      const d = await api('/map');
+
+      (d?.incidents || []).forEach(i => {
+        if (i.lat && i.lng) {
+          L.circleMarker([i.lat, i.lng], { color: col[i.severity] || '#2563EB', radius: 10, fillOpacity: 0.85 })
+            .bindPopup(`<b>${i.title}</b><br>Severity: <span class="badge b-${i.severity}">${i.severity}</span><br>Status: ${i.status}<br><a href="incident-management.html" class="btn sm" style="margin-top:6px; color:#fff;">Manage Incident</a>`)
+            .addTo(markersLayer);
+        }
+      });
+
+      (d?.reliefCentres || []).forEach(r => {
+        if (r.lat && r.lng) {
+          L.circleMarker([r.lat, r.lng], { color: '#16A34A', radius: 9, fillOpacity: 0.85 })
+            .bindPopup(`<b>🏥 Relief Centre: ${r.name}</b><br>Capacity: ${r.capacity || 500}<br>Status: ${r.status || 'Operational'}`)
+            .addTo(markersLayer);
+        }
+      });
+
+      (d?.roads || []).forEach(rd => {
+        if (rd.lat && rd.lng) {
+          L.circleMarker([rd.lat, rd.lng], { color: '#DC2626', radius: 8, fillOpacity: 0.85 })
+            .bindPopup(`<b>⛔ Road Blockage: ${rd.road}</b><br>Status: ${rd.status}<br>Cause: ${rd.cause || 'Disruption'}`)
+            .addTo(markersLayer);
+        }
+      });
+
+      const aerial = await api('/aerial/detections');
+      (aerial || []).forEach(c => {
+        if (c.lat && c.lng) {
+          L.circleMarker([c.lat, c.lng], { color: '#8B5CF6', radius: 8, fillOpacity: 0.85 })
+            .bindPopup(`<b>Drone Detection: Candidate 0${c.id}</b><br>${c.indicators}<br><a href="aerial-search.html" class="btn o sm">Inspect Aerial Frame</a>`)
+            .addTo(markersLayer);
+        }
+      });
+    }
+
+    loadOperationsMap();
+    $('#btn-refresh').onclick = () => { loadOperationsMap(); toast('GIS layers refreshed'); };
+  </script>
+</body>
+</html>

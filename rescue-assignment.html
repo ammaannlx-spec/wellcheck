@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rescue Assignment – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap" style="max-width:800px;">
+    <div class="eyebrow">Dispatch Console</div>
+    <h1>Rescue Assignment Coordination</h1>
+    <p class="muted">Dispatch available emergency teams to verified critical incidents.</p>
+
+    <div class="card">
+      <form id="dispatch-form">
+        <label for="inc-select">Select Verified Incident</label>
+        <select id="inc-select" required>
+          <option value="101">#101 - Urban Flood & Inundation in Bellandur (Critical)</option>
+          <option value="102">#102 - Trapped Occupants in Kadubeesanahalli (Critical)</option>
+          <option value="103">#103 - Landslide Debris Across Highway 275 (High)</option>
+        </select>
+
+        <label for="team-select">Select Available Rescue Unit</label>
+        <select id="team-select" required>
+          <option value="1">NDRF Battalion 10 - Alpha (Boat & Swift Water)</option>
+          <option value="2">SDRF Quick Response Unit 3 (Urban Search & Debris)</option>
+          <option value="3">Civil Defence Medical Evacuation Squad</option>
+        </select>
+
+        <label for="special-instructions">Mission Instructions</label>
+        <textarea id="special-instructions" rows="3" placeholder="Specify priority targets, boat launch locations, safe approach corridors..."></textarea>
+
+        <button class="btn crit" type="submit" style="width:100%; margin-top:14px;">Authorize &amp; Dispatch Team</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    $('#dispatch-form').onsubmit = (e) => {
+      e.preventDefault();
+      toast('Dispatch order transmitted to unit commander. Incident status updated.');
+    };
+  </script>
+</body>
+</html>

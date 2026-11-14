@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Relief Centres Management – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div class="eyebrow">Shelter Operations</div>
+    <h1>Relief Centres &amp; Humanitarian Logistics</h1>
+    <p class="muted">Update capacity, monitor supplies of drinking water, rations, and dispatch replenishment.</p>
+
+    <div id="out"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    listPage({
+      api: '/relief',
+      cols: ['ID', 'Name', 'Capacity', 'Occupancy', 'Beds', 'Food', 'Medical', 'Status'],
+      actions: [
+        { t: 'Replenish Supplies', key: 'replenish' },
+        { t: 'Close Shelter', key: 'close' }
+      ]
+    });
+  </script>
+</body>
+</html>

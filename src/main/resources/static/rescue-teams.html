@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rescue Teams Management – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div class="eyebrow">Field Force Roster</div>
+    <h1>Rescue Teams Readiness &amp; Deployment</h1>
+    <p class="muted">Roster of National Disaster Response Force (NDRF), State Disaster Response Force (SDRF), and Civil Defence units.</p>
+
+    <div id="out"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    listPage({
+      api: '/admin/teams',
+      cols: ['ID', 'Name', 'Type', 'Status', 'Members', 'Location'],
+      actions: [
+        { t: 'Deploy', key: 'deploy' },
+        { t: 'Stand Down', key: 'standdown' }
+      ]
+    });
+  </script>
+</body>
+</html>

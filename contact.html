@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contact WellCheck – Emergency Helplines</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="wrap" style="max-width:800px;">
+    <div class="eyebrow">Assistance &amp; Inquiries</div>
+    <h1>Contact &amp; Emergency Helplines</h1>
+    <p class="muted">24x7 National disaster response hotlines and technical platform support.</p>
+
+    <div class="grid g2" style="margin-bottom:24px;">
+      <div class="card" style="border-left:4px solid var(--crit);">
+        <h3 style="color:var(--crit)">National Emergency</h3>
+        <h2 style="font-size:36px; margin:4px 0;">112</h2>
+        <p class="muted" style="margin:0">Police, Fire, Ambulance, &amp; Disaster Cell</p>
+      </div>
+      <div class="card" style="border-left:4px solid var(--p);">
+        <h3 style="color:var(--navy)">Disaster Management Helpline</h3>
+        <h2 style="font-size:36px; margin:4px 0;">1070</h2>
+        <p class="muted" style="margin:0">State Disaster Management Cell (Toll Free)</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Send a Message / Inquire</h3>
+      <form id="contact-form">
+        <label for="c-name">Your Name</label>
+        <input id="c-name" name="name" required placeholder="Full Name">
+
+        <label for="c-email">Email Address</label>
+        <input type="email" id="c-email" name="email" required placeholder="name@example.com">
+
+        <label for="c-msg">Message / Inquiry</label>
+        <textarea id="c-msg" name="message" rows="4" required placeholder="Describe your query or feedback..."></textarea>
+
+        <button class="btn" type="submit" style="margin-top:14px;">Send Message</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    $('#contact-form').onsubmit = (e) => {
+      e.preventDefault();
+      toast('Your message has been received. Our team will follow up.');
+      e.target.reset();
+    };
+  </script>
+</body>
+</html>

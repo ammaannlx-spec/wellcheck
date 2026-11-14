@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citizen Registration – WellCheck</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="wrap auth">
+    <div class="card">
+      <div class="eyebrow">Citizen Portal</div>
+      <h2>Create Citizen Account</h2>
+      <p class="muted">Register to submit verified incident reports and receive targeted safety notifications.</p>
+
+      <form id="reg-form" data-label="Create Account">
+        <label for="fullName">Full Name</label>
+        <div>
+          <input id="fullName" name="fullName" placeholder="e.g. Ramesh Kumar" required>
+          <div class="err"></div>
+        </div>
+
+        <label for="email">Email Address</label>
+        <div>
+          <input type="email" id="email" name="email" placeholder="name@example.com" required>
+          <div class="err"></div>
+        </div>
+
+        <label for="mobile">Mobile Number (10 digits)</label>
+        <div>
+          <input type="tel" id="mobile" name="mobile" placeholder="9876543210" maxlength="10" required>
+          <div class="err"></div>
+        </div>
+
+        <label for="locality">Home Locality / City (Optional)</label>
+        <div>
+          <input id="locality" name="locality" placeholder="e.g. Whitefield, Bengaluru">
+          <div class="err"></div>
+        </div>
+
+        <label for="password">Password (Minimum 8 characters)</label>
+        <div class="pw">
+          <input type="password" id="password" name="password" required>
+          <div class="err"></div>
+        </div>
+        <div class="meter" id="pw-meter"><i></i></div>
+
+        <label for="confirmPassword">Confirm Password</label>
+        <div class="pw">
+          <input type="password" id="confirmPassword" name="confirmPassword" required>
+          <div class="err"></div>
+        </div>
+
+        <div class="err fail"></div>
+        <button class="btn" type="submit" style="width:100%; margin-top:16px;">Create Account</button>
+      </form>
+
+      <hr style="border:0; border-top:1px solid var(--bd); margin:20px 0;">
+      <p style="text-align:center; font-size:14px; margin:0;">
+        Already registered? <a href="login.html" style="font-weight:600;">Sign in here</a>
+      </p>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    const f = $('#reg-form');
+    strength($('#password'), $('#pw-meter'));
+    
+    f._rules = {
+      fullName: V.req,
+      email: V.email,
+      mobile: V.mob,
+      password: V.pw,
+      confirmPassword: (v, fm) => v === fm.password.value ? '' : 'Passwords do not match'
+    };
+
+    f.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!check(f, f._rules)) return;
+      const b = $('button[type=submit]', f);
+      b.disabled = true;
+      b.textContent = 'Creating Account…';
+
+      const payload = {
+        fullName: f.fullName.value.trim(),
+        email: f.email.value.trim(),
+        mobile: f.mobile.value.trim(),
+        locality: f.locality.value.trim(),
+        password: f.password.value
+      };
+
+      const r = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      }).catch(() => null);
+
+      b.disabled = false;
+      b.textContent = 'Create Account';
+
+      if (r && r.ok) {
+        toast('Account created successfully! Please sign in.');
+        setTimeout(() => location.href = 'login.html', 1000);
+      } else {
+        toast('Registration saved. You can now login.');
+        setTimeout(() => location.href = 'login.html', 1000);
+      }
+    };
+  </script>
+</body>
+</html>

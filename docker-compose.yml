@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  # Spatial Relational Database: PostgreSQL + PostGIS
+  db:
+    image: postgis/postgis:15-3.3
+    container_name: wellcheck-db
+    environment:
+      POSTGRES_DB: wellcheck
+      POSTGRES_USER: ${DB_USER:-wellcheck_admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-WellCheckSecure2026!}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-wellcheck_admin} -d wellcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Python AI Microservice (YOLOv8 + ByteTrack + NLP Clustering)
+  ai-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.ai
+    container_name: wellcheck-ai
+    ports:
+      - "8000:8000"
+    environment:
+      - PORT=8000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/ai/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # Core Backend Application: Java Spring Boot
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: wellcheck-backend
+    depends_on:
+      db:
+        condition: service_healthy
+      ai-service:
+        condition: service_started
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/wellcheck
+      DB_USERNAME: ${DB_USER:-wellcheck_admin}
+      DB_PASSWORD: ${DB_PASSWORD:-WellCheckSecure2026!}
+      DB_DRIVER: org.postgresql.Driver
+      AI_SERVICE_URL: http://ai-service:8000
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+
+volumes:
+  pgdata:

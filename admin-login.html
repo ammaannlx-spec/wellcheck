@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Operations Login – WellCheck</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="wrap auth">
+    <div class="card" style="border-top:4px solid var(--navy);">
+      <div class="eyebrow">Restricted Access</div>
+      <h2>Disaster Operations Login</h2>
+      <p class="muted">Authorised personnel only: Disaster Coordinators, Field Officers, and System Administrators.</p>
+
+      <form id="admin-login-form">
+        <label for="admin-user">Official Email / ID</label>
+        <div>
+          <input id="admin-user" name="username" value="coordinator@wellcheck.gov" required>
+          <div class="err"></div>
+        </div>
+
+        <label for="admin-pw">Password</label>
+        <div class="pw">
+          <input type="password" id="admin-pw" name="password" value="Emergency#2026" required>
+          <div class="err"></div>
+        </div>
+
+        <label for="admin-role">Assigned Role</label>
+        <div>
+          <select id="admin-role" name="role">
+            <option value="DISASTER_COORDINATOR">Disaster Coordinator (Full Command)</option>
+            <option value="SUPER_ADMIN">Super Administrator</option>
+            <option value="FIELD_OFFICER">Field Officer (Incident Updates)</option>
+            <option value="DATA_OFFICER">Data Officer (Sensors &amp; Quality)</option>
+          </select>
+        </div>
+
+        <div class="err fail" style="margin-top:10px;"></div>
+        <button class="btn n" type="submit" style="width:100%; margin-top:16px;">Sign In to Control Room</button>
+      </form>
+
+      <hr style="border:0; border-top:1px solid var(--bd); margin:20px 0;">
+      <p style="text-align:center; font-size:13px; margin:0;">
+        <a href="index.html">&larr; Return to Citizen Portal</a>
+      </p>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    $('#admin-login-form').onsubmit = (e) => {
+      e.preventDefault();
+      const user = {
+        email: $('#admin-user').value,
+        role: $('#admin-role').value
+      };
+      sessionStorage.setItem('wc_admin_user', JSON.stringify(user));
+      toast('Welcome to Disaster Operations Command');
+      setTimeout(() => location.href = 'admin-dashboard.html', 800);
+    };
+  </script>
+</body>
+</html>

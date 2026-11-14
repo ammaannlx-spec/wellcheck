@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aerial Search &amp; Drone AI – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+      <div>
+        <div class="eyebrow">Drone Computer Vision</div>
+        <h1 style="margin:0 0 4px 0">Aerial Search &amp; Rescue (YOLO + ByteTrack)</h1>
+        <p class="muted" style="margin:0">Upload aerial video footage to detect persons, track candidate IDs, and inspect observable indicators.</p>
+      </div>
+      <div>
+        <span class="badge b-low" id="ai-status">AI Service: Connected</span>
+      </div>
+    </div>
+
+    <!-- Drone Telemetry Strip -->
+    <div class="card" style="margin-bottom:16px; padding:12px; background:var(--lb);">
+      <div id="telemetry-bar" style="font-size:13px; color:var(--navy);">
+        <b>Drone Telemetry:</b> <span id="telemetry-text" class="muted">Awaiting video stream or telemetry input…</span>
+      </div>
+    </div>
+
+    <div class="aer">
+      <!-- Video and Canvas -->
+      <div class="card">
+        <canvas id="cv" width="960" height="540"></canvas>
+        <video id="v" muted playsinline hidden></video>
+        
+        <div style="display:flex; align-items:center; gap:10px; margin-top:12px; flex-wrap:wrap;">
+          <input type="file" id="file" accept="video/*" style="width:auto">
+          <button class="btn" id="play">▶ Start Video</button>
+          <button class="btn o" id="rec">● Record Stream</button>
+          <span id="rs" class="muted" style="font-size:13px;">No footage loaded</span>
+        </div>
+      </div>
+
+      <!-- Detection Review Queue -->
+      <div class="grid">
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3 style="margin:0">Detection Candidates (<span id="cand-count">0</span>)</h3>
+            <span class="badge" id="review-badge">Queue Empty</span>
+          </div>
+          <div id="candidates-queue">
+            <div class="empty">Start video stream or upload drone footage to detect candidates.</div>
+          </div>
+
+          <div style="display:flex; gap:6px; margin-top:12px;">
+            <button class="btn sm" id="btn-verify" disabled>✓ Verify Detection</button>
+            <button class="btn o sm" id="btn-fp" disabled>✕ False Positive</button>
+            <button class="btn crit sm" id="btn-rescue" disabled>Create Rescue Incident</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Recordings Archive</h3>
+          <div id="recs" class="empty">No recorded clips in current session.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h3>Candidate Ground Locations (Georeferenced)</h3>
+      <div id="mini" style="height:320px;"></div>
+      <p class="muted" style="font-size:12px; margin:8px 0 0 0;">
+        🔴 Red: Awaiting review · 🟢 Green: Verified detection · 🔵 Blue: Rescue team dispatched.
+      </p>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    const mp = L.map('mini').setView([12.9716, 77.5946], 15);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(mp);
+
+    const v = $('#v'), cv = $('#cv'), x = cv.getContext('2d');
+    let sel = null, mr, chunks = [];
+    let C = [];
+    const markers = {};
+
+    function renderQueue() {
+      $('#cand-count').textContent = C.length;
+      const q = $('#candidates-queue');
+      if (!C.length) {
+        q.innerHTML = '<div class="empty">No candidate detections yet. Upload video footage to initiate detection.</div>';
+        $('#review-badge').textContent = 'Queue Empty';
+        $('#btn-verify').disabled = true;
+        $('#btn-fp').disabled = true;
+        $('#btn-rescue').disabled = true;
+        return;
+      }
+      $('#review-badge').textContent = 'Review Required';
+      $('#btn-verify').disabled = false;
+      $('#btn-fp').disabled = false;
+      $('#btn-rescue').disabled = false;
+
+      q.innerHTML = C.map(c => `
+        <div class="cand" data-id="${c.id}" style="cursor:pointer; ${sel === c.id ? 'border:2px solid var(--p); background:#EFF6FF;' : ''}">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <b>Candidate 0${c.id}</b>
+            <span class="badge b-${c.severity || 'med'}">${c.severity || 'Review'}</span>
+          </div>
+          <div class="muted" style="font-size:12px; margin-top:4px;">
+            YOLO Conf: <b>${Math.round((c.confidence || 0.85)*100)}%</b> · Tracker ID: <b>#BT-${100 + c.id}</b><br>
+            Indicators: ${c.indicators || 'Observable individual in disaster sector'}<br>
+            Coordinates: <b>${c.lat ? c.lat.toFixed(4) + ', ' + c.lng.toFixed(4) : 'Location estimation unavailable – insufficient telemetry.'}</b>
+          </div>
+        </div>
+      `).join('');
+
+      $$('.cand').forEach(el => {
+        el.onclick = () => {
+          sel = +el.dataset.id;
+          renderQueue();
+          const target = C.find(item => item.id === sel);
+          if (target && target.lat && target.lng) mp.setView([target.lat, target.lng], 17);
+        };
+      });
+    }
+
+    renderQueue();
+
+    $('#file').onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      v.src = URL.createObjectURL(file);
+      $('#rs').textContent = file.name;
+      $('#telemetry-text').textContent = 'Location estimation unavailable – insufficient telemetry (File footage without MAVLink stream)';
+      toast('Video footage loaded: ' + file.name);
+    };
+
+    $('#play').onclick = () => {
+      if (!v.src) return toast('Please select a video file first');
+      if (v.paused) {
+        v.play();
+        $('#play').textContent = '❚❚ Pause';
+      } else {
+        v.pause();
+        $('#play').textContent = '▶ Play';
+      }
+    };
+
+    $('#btn-verify').onclick = () => {
+      if (!sel) return toast('Select a candidate to verify');
+      if (markers[sel]) markers[sel].setStyle({ color: '#16A34A' });
+      toast(`Candidate 0${sel} verified`);
+    };
+
+    $('#btn-fp').onclick = () => {
+      if (!sel) return toast('Select a candidate first');
+      if (markers[sel]) markers[sel].remove();
+      toast(`Candidate 0${sel} marked as false positive`);
+    };
+
+    $('#btn-rescue').onclick = () => {
+      if (!sel) return toast('Select a candidate first');
+      if (markers[sel]) markers[sel].setStyle({ color: '#2563EB' });
+      toast(`Rescue incident created for Candidate 0${sel}`);
+    };
+  </script>
+</body>
+</html>

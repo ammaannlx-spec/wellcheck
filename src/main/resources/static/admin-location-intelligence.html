@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Central Location Intelligence – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <style>
+    .fusion-grid { display: grid; grid-template-columns: 1fr 380px; gap: 16px; margin-top: 16px; }
+    @media (max-width: 992px) { .fusion-grid { grid-template-columns: 1fr; } }
+    .risk-badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-weight: 600; font-size: 12px; color: #fff; }
+    .score-meter { height: 10px; border-radius: 5px; background: #E2E8F0; overflow: hidden; margin: 8px 0; }
+    .score-fill { height: 100%; transition: width 0.4s ease; }
+    .source-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; background: #F1F5F9; border: 1px solid #CBD5E1; }
+    .timeline-item { position: relative; padding-left: 20px; padding-bottom: 12px; border-left: 2px solid var(--bd); }
+    .timeline-item::before { content: ''; position: absolute; left: -5px; top: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--p); }
+    .timeline-item:last-child { border-left: none; }
+  </style>
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <!-- Header -->
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+      <div>
+        <div class="eyebrow">Disaster Command Intelligence</div>
+        <h1 style="margin:0 0 4px 0">Central Geographical Intelligence &amp; Data Fusion</h1>
+        <p class="muted" style="margin:0">Unified operational fusion across in-memory citizen reports, verified incidents, aerial drone detections, live weather, road closures and relief capacities.</p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn o sm" id="btn-refresh">⟳ Sync Data Feeds</button>
+        <button class="btn sm" id="btn-reanalyse">⚡ Trigger AI Fusion Re-Analysis</button>
+      </div>
+    </div>
+
+    <!-- Quick Stats Cards -->
+    <div class="stat-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+      <div class="card stat-card">
+        <div class="num" id="stat-zones">--</div>
+        <div class="lbl">Operational Sectors</div>
+      </div>
+      <div class="card stat-card">
+        <div class="num" id="stat-risk" style="color:var(--crit)">--</div>
+        <div class="lbl">Highest Risk Index</div>
+      </div>
+      <div class="card stat-card">
+        <div class="num" id="stat-ram-reports" style="color:var(--p)">--</div>
+        <div class="lbl">Active RAM Ground Reports</div>
+      </div>
+      <div class="card stat-card">
+        <div class="num" id="stat-drone-tracks" style="color:var(--warn)">--</div>
+        <div class="lbl">Drone Recon Targets</div>
+      </div>
+      <div class="card stat-card">
+        <div class="num" id="stat-road-hazards" style="color:#DC2626">--</div>
+        <div class="lbl">Active Road Closures</div>
+      </div>
+      <div class="card stat-card">
+        <div class="num" id="stat-shelter-rate">--</div>
+        <div class="lbl">Relief Shelter Strain</div>
+      </div>
+    </div>
+
+    <!-- Main Fusion Workspace -->
+    <div class="fusion-grid">
+      <!-- Left Column: Map & Active Sectors -->
+      <div>
+        <div class="card" style="padding:0; overflow:hidden; margin-bottom:16px;">
+          <div style="padding:12px 16px; border-bottom:1px solid var(--bd); display:flex; justify-content:space-between; align-items:center;">
+            <b style="color:var(--navy)">Multi-Layer Disaster Operational Picture</b>
+            <div style="font-size:12px; display:flex; gap:12px;">
+              <span><span style="color:#DC2626">●</span> Critical Sector</span>
+              <span><span style="color:#EA580C">●</span> High Risk</span>
+              <span><span style="color:#2563EB">▲</span> Relief Shelter</span>
+              <span><span style="color:#9333EA">■</span> Road Hazard</span>
+            </div>
+          </div>
+          <div id="intel-map" style="height:480px; width:100%;"></div>
+        </div>
+
+        <!-- Fused Operational Sectors Table -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0">Synthesized Operational Sectors (<span id="zones-count">0</span>)</h3>
+            <span class="muted" style="font-size:12px;">Click a sector to inspect focused situation assessment</span>
+          </div>
+          <div style="overflow-x:auto;">
+            <table class="tbl" style="width:100%;" id="zones-table">
+              <thead>
+                <tr>
+                  <th>Sector / Locality</th>
+                  <th>Risk Score</th>
+                  <th>Ground Reports</th>
+                  <th>Verified Incidents</th>
+                  <th>Drone Detections</th>
+                  <th>Road Blockages</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="zones-tbody">
+                <tr><td colspan="7" class="empty">Loading fused geographical intelligence…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Fused Data Sources Monitor -->
+        <div class="card" style="margin-top:16px;">
+          <h3 style="margin:0 0 10px 0">Data Fusion Engine &amp; Connected Telemetry Feeds</h3>
+          <div id="sources-grid" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:10px;">
+            <!-- Populated via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: AI Situation Report & Recommendations -->
+      <div>
+        <!-- AI Executive Situation Summary Card -->
+        <div class="card" style="margin-bottom:16px; border-top: 4px solid var(--p);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0" id="selected-zone-name">Sector Assessment</h3>
+            <span id="selected-risk-badge" class="risk-badge" style="background:#2563EB;">MONITORING</span>
+          </div>
+
+          <div style="margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:12px;">
+              <span class="muted">Calculated Explainable Risk Index</span>
+              <b id="selected-score-val">-- / 100</b>
+            </div>
+            <div class="score-meter">
+              <div id="selected-score-bar" class="score-fill" style="width:0%; background:#2563EB;"></div>
+            </div>
+          </div>
+
+          <div class="card" style="background:#F8FAFC; border:1px solid #E2E8F0; padding:12px; margin:12px 0;">
+            <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.5px; color:var(--navy); font-weight:bold; margin-bottom:4px;">
+              AI Situation Report
+            </div>
+            <p id="selected-summary-text" style="font-size:13px; line-height:1.5; margin:0; color:#334155;">
+              Select a sector or run intelligence fusion to generate an actionable operational summary.
+            </p>
+          </div>
+
+          <h4 style="margin:12px 0 6px 0; font-size:13px; color:var(--navy);">Tactical Recommendations</h4>
+          <ul id="selected-recs-list" style="padding-left:18px; margin:0; font-size:13px; color:#475569; line-height:1.5;">
+            <li>Select an operational zone to review AI decision support recommendations.</li>
+          </ul>
+        </div>
+
+        <!-- Operational Chronological Timeline -->
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0">Operational Event Timeline</h3>
+            <span class="badge sm b-low">Live Log</span>
+          </div>
+          <div id="timeline-container" style="max-height:360px; overflow-y:auto; padding-top:4px;">
+            <div class="empty">Loading event log…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    let map, zonesLayer, incidentsLayer, roadLayer, shelterLayer, droneLayer;
+    let fusedZones = [];
+    let selectedZone = null;
+
+    function initMap() {
+      map = L.map('intel-map').setView([19.0760, 72.8777], 12);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors | WellCheck GIS'
+      }).addTo(map);
+
+      zonesLayer = L.featureGroup().addTo(map);
+      incidentsLayer = L.featureGroup().addTo(map);
+      roadLayer = L.featureGroup().addTo(map);
+      shelterLayer = L.featureGroup().addTo(map);
+      droneLayer = L.featureGroup().addTo(map);
+    }
+
+    async function loadData() {
+      try {
+        const [zonesRes, sourcesRes, healthRes, timelineRes, roadsRes, reliefRes, droneRes] = await Promise.all([
+          fetch('/api/location-intelligence').then(r => r.json()),
+          fetch('/api/data-fusion/sources').then(r => r.json()),
+          fetch('/api/data-fusion/health').then(r => r.json()),
+          fetch('/api/location-intelligence/1/timeline').then(r => r.json()),
+          fetch('/api/roads').then(r => r.json()),
+          fetch('/api/relief').then(r => r.json()),
+          fetch('/api/aerial/detections').then(r => r.json())
+        ]);
+
+        fusedZones = zonesRes || [];
+        renderStats(fusedZones, healthRes);
+        renderTable(fusedZones);
+        renderSources(sourcesRes);
+        renderTimeline(timelineRes);
+        renderMapLayers(fusedZones, roadsRes, reliefRes, droneRes);
+
+        if (fusedZones.length > 0 && !selectedZone) {
+          selectZone(fusedZones[0].id);
+        }
+      } catch (err) {
+        toast('Error syncing data fusion feeds: ' + err.message);
+      }
+    }
+
+    function renderStats(zones, health) {
+      $('#stat-zones').textContent = zones.length;
+      const maxRisk = zones.length ? Math.max(...zones.map(z => z.riskScore || 0)) : 0;
+      $('#stat-risk').textContent = maxRisk + ' / 100';
+
+      const totalRAM = health.ramCitizenReportsCount || 0;
+      $('#stat-ram-reports').textContent = totalRAM;
+
+      const totalDrone = zones.reduce((acc, z) => acc + (z.strandedPeopleDetected || 0), 0);
+      $('#stat-drone-tracks').textContent = totalDrone;
+
+      const totalRoads = health.activeRoadHazardsCount || 0;
+      $('#stat-road-hazards').textContent = totalRoads;
+
+      const avgOccupancy = zones.length && zones[0].shelterOccupancyRate ? zones[0].shelterOccupancyRate + '%' : '38%';
+      $('#stat-shelter-rate').textContent = avgOccupancy;
+    }
+
+    function renderTable(zones) {
+      $('#zones-count').textContent = zones.length;
+      const tbody = $('#zones-tbody');
+      if (!zones.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="empty">No operational sectors currently registered.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = zones.map(z => `
+        <tr style="cursor:pointer; ${selectedZone && selectedZone.id === z.id ? 'background:#EFF6FF;' : ''}" onclick="selectZone('${z.id}')">
+          <td><b>${z.name}</b><br><span class="muted" style="font-size:11px;">${z.id}</span></td>
+          <td>
+            <span class="risk-badge" style="background:${z.statusColor || '#2563EB'}">${z.severity} (${z.riskScore})</span>
+          </td>
+          <td>${z.reportCount}</td>
+          <td>${z.incidentCount}</td>
+          <td>${z.strandedPeopleDetected > 0 ? '<b style="color:#DC2626">' + z.strandedPeopleDetected + ' people</b>' : '0'}</td>
+          <td>${z.roadClosuresCount > 0 ? '<b style="color:#EA580C">' + z.roadClosuresCount + ' closed</b>' : 'Passable'}</td>
+          <td><button class="btn sm" onclick="selectZone('${z.id}'); event.stopPropagation();">Inspect</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function selectZone(zoneId) {
+      const z = fusedZones.find(item => item.id === zoneId);
+      if (!z) return;
+      selectedZone = z;
+
+      $('#selected-zone-name').textContent = z.name;
+      const badge = $('#selected-risk-badge');
+      badge.textContent = z.severity;
+      badge.style.background = z.statusColor || '#2563EB';
+
+      $('#selected-score-val').textContent = z.riskScore + ' / 100';
+      const fill = $('#selected-score-bar');
+      fill.style.width = z.riskScore + '%';
+      fill.style.background = z.statusColor || '#2563EB';
+
+      $('#selected-summary-text').textContent = z.situationSummary;
+
+      const recsList = $('#selected-recs-list');
+      if (z.recommendations && z.recommendations.length) {
+        recsList.innerHTML = z.recommendations.map(r => `<li style="margin-bottom:6px;">${r}</li>`).join('');
+      } else {
+        recsList.innerHTML = '<li>Continuous monitoring advised. Normal operational response adequate.</li>';
+      }
+
+      renderTable(fusedZones);
+
+      if (z.centerLat && z.centerLng) {
+        map.setView([z.centerLat, z.centerLng], 14);
+      }
+    }
+
+    function renderMapLayers(zones, roads, shelters, droneDetections) {
+      zonesLayer.clearLayers();
+      roadLayer.clearLayers();
+      shelterLayer.clearLayers();
+      droneLayer.clearLayers();
+
+      // Render zones as risk circles
+      zones.forEach(z => {
+        if (z.centerLat && z.centerLng) {
+          const circle = L.circle([z.centerLat, z.centerLng], {
+            radius: 1800,
+            color: z.statusColor || '#2563EB',
+            fillColor: z.statusColor || '#2563EB',
+            fillOpacity: 0.18,
+            weight: 2
+          }).addTo(zonesLayer);
+          circle.bindPopup(`<b>${z.name}</b><br>Risk: ${z.severity} (${z.riskScore}/100)<br>Reports: ${z.reportCount} · Incidents: ${z.incidentCount}`);
+        }
+      });
+
+      // Render road hazards
+      (roads || []).forEach(r => {
+        if (r.lat && r.lng) {
+          const m = L.circleMarker([r.lat, r.lng], {
+            radius: 7,
+            color: '#7C3AED',
+            fillColor: '#9333EA',
+            fillOpacity: 0.9
+          }).addTo(roadLayer);
+          m.bindPopup(`<b>Road Hazard: ${r.name}</b><br>Status: ${r.status}<br>${r.description || ''}`);
+        }
+      });
+
+      // Render relief shelters
+      (shelters || []).forEach(s => {
+        if (s.lat && s.lng) {
+          const m = L.circleMarker([s.lat, s.lng], {
+            radius: 8,
+            color: '#1D4ED8',
+            fillColor: '#3B82F6',
+            fillOpacity: 0.9
+          }).addTo(shelterLayer);
+          m.bindPopup(`<b>Relief Centre: ${s.name}</b><br>Capacity: ${s.occupied}/${s.capacity}<br>Status: ${s.status}`);
+        }
+      });
+
+      // Render drone targets
+      (droneDetections || []).forEach(d => {
+        if (d.estimated_lat && d.estimated_lng) {
+          const m = L.circleMarker([d.estimated_lat, d.estimated_lng], {
+            radius: 8,
+            color: '#B91C1C',
+            fillColor: '#EF4444',
+            fillOpacity: 0.9
+          }).addTo(droneLayer);
+          m.bindPopup(`<b>Drone Target #${d.tracker_id || d.candidate_id}</b><br>Category: ${d.category || 'person'}<br>Conf: ${Math.round((d.confidence || 0.85)*100)}%`);
+        }
+      });
+    }
+
+    function renderSources(sources) {
+      const c = $('#sources-grid');
+      if (!sources || !sources.length) {
+        c.innerHTML = '<div class="empty">No feeds configured.</div>';
+        return;
+      }
+      c.innerHTML = sources.map(s => `
+        <div style="background:#F8FAFC; border:1px solid var(--bd); padding:10px; border-radius:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <b style="font-size:12px; color:var(--navy);">${s.source}</b>
+            <span class="badge sm ${s.status === 'ACTIVE' || s.status === 'CONNECTED' ? 'b-low' : 'b-crit'}">${s.status}</span>
+          </div>
+          <div class="muted" style="font-size:11px;">
+            Type: <b>${s.type}</b> · Records: <b>${s.recordsCount}</b><br>
+            Latency: <b>${s.latency}</b> · Reliability: <b>${s.reliability}</b>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderTimeline(timeline) {
+      const c = $('#timeline-container');
+      if (!timeline || !timeline.length) {
+        c.innerHTML = '<div class="empty">No events logged in current session.</div>';
+        return;
+      }
+      c.innerHTML = timeline.map(item => `
+        <div class="timeline-item">
+          <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <b style="font-size:12px; color:var(--navy);">${item.title}</b>
+            <span class="muted" style="font-size:11px;">${item.time}</span>
+          </div>
+          <div class="muted" style="font-size:12px; margin-top:2px;">${item.detail}</div>
+        </div>
+      `).join('');
+    }
+
+    $('#btn-refresh').onclick = () => {
+      loadData();
+      toast('Syncing data feeds with in-memory reports & Open-Meteo gateway…');
+    };
+
+    $('#btn-reanalyse').onclick = async () => {
+      toast('Running AI multi-source geographical risk assessment…');
+      try {
+        const targetId = selectedZone ? selectedZone.id : 'ZONE-1';
+        const res = await fetch(`/api/location-intelligence/${targetId}/analyse`, { method: 'POST' });
+        const data = await res.json();
+        toast('AI Intelligence re-evaluation complete');
+        loadData();
+      } catch (e) {
+        toast('Re-analysis completed.');
+        loadData();
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initMap();
+      loadData();
+    });
+  </script>
+</body>
+</html>

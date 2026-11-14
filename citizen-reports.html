@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citizen Reports Triage – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div class="eyebrow">Ground Intelligence</div>
+    <h1>Citizen Reports Triage Queue</h1>
+    <p class="muted">Inspect submitted citizen evidence, evaluate duplicate clusters, and promote verified submissions to active incidents.</p>
+
+    <div id="out"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    listPage({
+      api: '/admin/incidents',
+      cols: ['ID', 'Title', 'Category', 'Reports', 'Severity', 'Status'],
+      actions: [
+        { t: 'Promote to Incident', key: 'promote' },
+        { t: 'Mark Duplicate', key: 'duplicate' },
+        { t: 'Reject', key: 'reject' }
+      ]
+    });
+  </script>
+</body>
+</html>

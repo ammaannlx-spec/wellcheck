@@ -1,0 +1,39 @@
+# Target & build artifacts
+target/
+*.class
+*.jar
+*.war
+
+# Python & AI temporary data
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+ai_service/__pycache__/
+ai_service/uploaded_media/
+ai_service/missions_data/
+
+# Uploads & Media generated during testing
+uploads/
+test_drone_flight.mp4
+debris_aerial.jpg
+
+# Temporary zip files
+files.zip
+files2.zip
+files3.zip
+files4.zip
+
+# Environment & Secrets
+.env
+*.log
+
+# IDE & Editor files
+.idea/
+.vscode/
+*.swp
+*.iml

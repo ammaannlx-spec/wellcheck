@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aerial Search &amp; Drone AI – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <style>
+    .aer-layout { display: grid; grid-template-columns: 1fr 420px; gap: 16px; margin-top: 16px; }
+    @media (max-width: 992px) { .aer-layout { grid-template-columns: 1fr; } }
+    .prog-bar-container { height: 10px; background: #E2E8F0; border-radius: 5px; overflow: hidden; margin: 8px 0; }
+    .prog-fill { height: 100%; width: 0%; background: var(--p); transition: width 0.3s ease; }
+    .thumb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; max-height: 240px; overflow-y: auto; padding: 4px; }
+    .thumb-card { border: 1px solid var(--bd); border-radius: 4px; overflow: hidden; cursor: pointer; background: #000; }
+    .thumb-card img { width: 100%; height: 75px; object-fit: cover; display: block; }
+    .thumb-card:hover { border-color: var(--p); }
+    .cand-card { padding: 10px; border-radius: 6px; border: 1px solid var(--bd); margin-bottom: 8px; cursor: pointer; transition: background 0.15s ease; }
+    .cand-card:hover { background: #F8FAFC; }
+    .cand-card.active { border: 2px solid var(--p); background: #EFF6FF; }
+  </style>
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+      <div>
+        <div class="eyebrow">Drone Computer Vision</div>
+        <h1 style="margin:0 0 4px 0">Aerial Search &amp; Rescue (YOLOv8 + ByteTrack)</h1>
+        <p class="muted" style="margin:0">Prerecorded aerial video and image analysis: frame sampling (1 fps), multi-class object detection (people, vehicles, road obstructions), and persistent ByteTrack tracking.</p>
+      </div>
+      <div>
+        <span class="badge b-low" id="ai-status">AI Service: YOLOv8 Connected</span>
+      </div>
+    </div>
+
+    <!-- Drone Mission Launch Panel -->
+    <div class="card" style="margin-bottom:16px;">
+      <h3 style="margin:0 0 10px 0">Submit Drone Reconnaissance Mission Footage</h3>
+      <form id="mission-form" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:12px; align-items:end;">
+        <div>
+          <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Mission Name</label>
+          <input type="text" id="m-name" placeholder="e.g. Sector-7 Flood Search Flight 04" value="Recon Flight - Sector 4" style="width:100%;">
+        </div>
+        <div>
+          <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Aerial Video / Image File</label>
+          <input type="file" id="m-file" accept="video/mp4,video/quicktime,video/x-msvideo,image/*" required style="width:100%;">
+        </div>
+        <div>
+          <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Flight Telemetry (Lat, Lng, Alt, Heading)</label>
+          <input type="text" id="m-telemetry" placeholder='{"lat": 19.0760, "lng": 72.8777, "alt": 45, "heading": 90}' value='{"lat": 19.0760, "lng": 72.8777, "altitude_m": 45, "heading_deg": 90}' style="width:100%;">
+        </div>
+        <div>
+          <button type="submit" class="btn" id="btn-upload-mission" style="width:100%;">🚀 Initiate AI Processing</button>
+        </div>
+      </form>
+
+      <!-- Processing Progress Bar -->
+      <div id="progress-wrap" style="display:none; margin-top:14px; padding-top:12px; border-top:1px solid var(--bd);">
+        <div style="display:flex; justify-content:space-between; font-size:12px;">
+          <b id="progress-stage" style="color:var(--navy);">Sampling frames and running YOLOv8 detection…</b>
+          <span id="progress-num" class="muted">0%</span>
+        </div>
+        <div class="prog-bar-container">
+          <div class="prog-fill" id="progress-fill"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Missions Bar -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <b>Select Mission:</b>
+        <select id="mission-select" style="padding:6px 10px; border-radius:6px; border:1px solid var(--bd);">
+          <option value="">-- No Mission Loaded --</option>
+        </select>
+      </div>
+      <button class="btn o sm" id="btn-refresh-missions">⟳ Refresh Missions</button>
+    </div>
+
+    <div class="aer-layout">
+      <!-- Left Column: Video / Frame Canvas & Map -->
+      <div>
+        <div class="card" style="padding:0; overflow:hidden; background:#0f172a; text-align:center;">
+          <img id="main-frame-view" src="" alt="Drone Frame Display" style="max-width:100%; height:auto; display:none; margin:0 auto;">
+          <div id="no-frame-placeholder" style="padding:80px 20px; color:#94a3b8;">
+            <p style="margin:0 0 6px 0; font-size:16px; font-weight:600;">No Annotated Frame Selected</p>
+            <p style="margin:0; font-size:13px;">Upload footage or select an annotated thumbnail below to inspect detected targets.</p>
+          </div>
+        </div>
+
+        <!-- Sampled Annotated Frames Gallery -->
+        <div class="card" style="margin-top:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3 style="margin:0">Sampled Annotated Frames (<span id="frames-count">0</span>)</h3>
+            <span class="muted" style="font-size:12px;">1 frame per second OpenCV sampling</span>
+          </div>
+          <div class="thumb-grid" id="frames-gallery">
+            <div class="empty" style="grid-column: 1/-1;">No frames available for selected mission.</div>
+          </div>
+        </div>
+
+        <!-- Georeferenced Coordinates Map -->
+        <div class="card" style="margin-top:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h3 style="margin:0">Georeferenced Target Locations</h3>
+            <span class="badge sm b-low">Telemetry Active</span>
+          </div>
+          <div id="mini-map" style="height:320px; border-radius:6px;"></div>
+        </div>
+      </div>
+
+      <!-- Right Column: Unique Tracks & Candidate Verification Queue -->
+      <div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h3 style="margin:0">Unique Detected Tracks (<span id="tracks-count">0</span>)</h3>
+            <span class="badge" id="mission-status-badge">Idle</span>
+          </div>
+
+          <div id="tracks-list" style="max-height:420px; overflow-y:auto;">
+            <div class="empty">No tracks detected yet. Launch a mission to inspect targets.</div>
+          </div>
+
+          <!-- Review Actions -->
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--bd);">
+            <b style="font-size:12px; display:block; margin-bottom:8px; color:var(--navy);">Ground Verification Action:</b>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:6px;">
+              <button class="btn sm" id="act-verify" disabled>✓ Verify Distress</button>
+              <button class="btn o sm" id="act-fp" disabled>✕ False Positive</button>
+              <button class="btn crit sm" id="act-rescue" style="grid-column: 1/-1;" disabled>🚨 Dispatch Rescue Craft</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mission Metadata & AI Summary -->
+        <div class="card" style="margin-top:16px;">
+          <h3 style="margin:0 0 8px 0">Mission Telemetry &amp; Detection Summary</h3>
+          <div id="mission-summary-box" style="font-size:12px; line-height:1.5; color:#334155;">
+            Select a mission above to review OpenCV telemetry, frame counts, and ByteTrack track deduplication metrics.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    let miniMap, targetMarkers = {};
+    let currentMissionId = null;
+    let currentMissionData = null;
+    let selectedTrackId = null;
+    let pollInterval = null;
+
+    function initMiniMap() {
+      miniMap = L.map('mini-map').setView([19.0760, 72.8777], 15);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap | WellCheck Aerial'
+      }).addTo(miniMap);
+    }
+
+    async function loadMissionsList() {
+      try {
+        const res = await fetch('/api/aerial/missions');
+        const missions = await res.json();
+        const sel = $('#mission-select');
+        sel.innerHTML = '<option value="">-- Select Mission --</option>';
+
+        (missions || []).forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.mission_id;
+          opt.textContent = `${m.name} (${m.status} - ${m.unique_tracks_count || 0} tracks)`;
+          sel.appendChild(opt);
+        });
+
+        if (missions && missions.length && !currentMissionId) {
+          sel.value = missions[0].mission_id;
+          loadMissionDetails(missions[0].mission_id);
+        }
+      } catch (err) {
+        toast('Could not retrieve drone missions: ' + err.message);
+      }
+    }
+
+    async function loadMissionDetails(missionId) {
+      if (!missionId) return;
+      currentMissionId = missionId;
+      try {
+        const res = await fetch(`/api/aerial/missions/${missionId}/results`);
+        const data = await res.json();
+        currentMissionData = data;
+
+        $('#mission-status-badge').textContent = data.status || 'UNKNOWN';
+        $('#mission-status-badge').className = 'badge ' + (data.status === 'COMPLETED' ? 'b-low' : (data.status === 'PROCESSING' ? 'b-med' : 'b-crit'));
+
+        renderTracks(data.unique_tracks || []);
+        renderFrames(missionId, data.annotated_frames || []);
+        renderMapTargets(data.unique_tracks || []);
+        renderMissionSummary(data);
+
+        // If processing, start polling
+        if (data.status === 'PROCESSING' || data.status === 'PENDING') {
+          startPolling(missionId);
+        } else {
+          stopPolling();
+          $('#progress-wrap').style.display = 'none';
+        }
+      } catch (err) {
+        toast('Error loading mission details: ' + err.message);
+      }
+    }
+
+    function renderTracks(tracks) {
+      $('#tracks-count').textContent = tracks.length;
+      const list = $('#tracks-list');
+      if (!tracks.length) {
+        list.innerHTML = '<div class="empty">No unique tracks registered for this mission.</div>';
+        selectedTrackId = null;
+        updateActionButtons();
+        return;
+      }
+
+      list.innerHTML = tracks.map(t => {
+        const isSel = selectedTrackId === t.track_id;
+        const dur = (t.last_seen_sec - t.first_seen_sec).toFixed(1);
+        const conf = Math.round((t.max_score || 0.85) * 100);
+        return `
+          <div class="cand-card ${isSel ? 'active' : ''}" onclick="selectTrack(${t.track_id})">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b>Track #${t.track_id} (${t.category.toUpperCase()})</b>
+              <span class="badge sm ${t.status === 'VERIFIED' ? 'b-low' : (t.status === 'RESCUE_DISPATCHED' ? 'b-crit' : 'b-med')}">${t.status || 'Pending'}</span>
+            </div>
+            <div class="muted" style="font-size:11px; margin-top:4px;">
+              Max Conf: <b>${conf}%</b> · Visible: <b>${t.first_seen_sec}s - ${t.last_seen_sec}s (${dur}s)</b><br>
+              Ground GPS: <b>${t.estimated_lat ? t.estimated_lat.toFixed(4) + ', ' + t.estimated_lng.toFixed(4) : 'Pending telemetry mapping'}</b>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      updateActionButtons();
+    }
+
+    function selectTrack(trackId) {
+      selectedTrackId = trackId;
+      renderTracks(currentMissionData ? currentMissionData.unique_tracks || [] : []);
+      if (currentMissionData && currentMissionData.unique_tracks) {
+        const target = currentMissionData.unique_tracks.find(t => t.track_id === trackId);
+        if (target && target.estimated_lat && target.estimated_lng) {
+          miniMap.setView([target.estimated_lat, target.estimated_lng], 17);
+          if (targetMarkers[trackId]) {
+            targetMarkers[trackId].openPopup();
+          }
+        }
+      }
+    }
+
+    function updateActionButtons() {
+      const hasSel = selectedTrackId !== null;
+      $('#act-verify').disabled = !hasSel;
+      $('#act-fp').disabled = !hasSel;
+      $('#act-rescue').disabled = !hasSel;
+    }
+
+    function renderFrames(missionId, frames) {
+      $('#frames-count').textContent = frames.length;
+      const gal = $('#frames-gallery');
+      if (!frames.length) {
+        gal.innerHTML = '<div class="empty" style="grid-column:1/-1;">No sampled frames extracted.</div>';
+        $('#main-frame-view').style.display = 'none';
+        $('#no-frame-placeholder').style.display = 'block';
+        return;
+      }
+
+      gal.innerHTML = frames.map(f => {
+        const url = `/api/aerial/missions/${missionId}/frames/${f.filename}`;
+        return `
+          <div class="thumb-card" onclick="inspectFrame('${url}', ${f.detections_count})">
+            <img src="${url}" alt="Frame">
+            <div style="padding:3px 6px; font-size:10px; color:#fff; display:flex; justify-content:space-between; background:#1e293b;">
+              <span>${f.timestamp_sec}s</span>
+              <span><b>${f.detections_count}</b> det</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Auto inspect first frame
+      const firstUrl = `/api/aerial/missions/${missionId}/frames/${frames[0].filename}`;
+      inspectFrame(firstUrl, frames[0].detections_count);
+    }
+
+    function inspectFrame(url, count) {
+      const img = $('#main-frame-view');
+      img.src = url;
+      img.style.display = 'block';
+      $('#no-frame-placeholder').style.display = 'none';
+    }
+
+    function renderMapTargets(tracks) {
+      // Clear old markers
+      Object.values(targetMarkers).forEach(m => m.remove());
+      targetMarkers = {};
+
+      tracks.forEach(t => {
+        if (t.estimated_lat && t.estimated_lng) {
+          const m = L.circleMarker([t.estimated_lat, t.estimated_lng], {
+            radius: 8,
+            color: t.status === 'VERIFIED' ? '#16A34A' : (t.status === 'RESCUE_DISPATCHED' ? '#2563EB' : '#DC2626'),
+            fillColor: t.status === 'VERIFIED' ? '#22C55E' : (t.status === 'RESCUE_DISPATCHED' ? '#3B82F6' : '#EF4444'),
+            fillOpacity: 0.85
+          }).addTo(miniMap);
+
+          m.bindPopup(`<b>Track #${t.track_id}</b><br>Class: ${t.category}<br>Confidence: ${Math.round((t.max_score||0.85)*100)}%<br>Status: ${t.status || 'Pending'}`);
+          targetMarkers[t.track_id] = m;
+        }
+      });
+    }
+
+    function renderMissionSummary(data) {
+      const box = $('#mission-summary-box');
+      const v = data.video_metadata || {};
+      const s = data.summary || {};
+      box.innerHTML = `
+        <div><b>Mission ID:</b> ${data.mission_id} · <b>Type:</b> ${data.media_type || 'video'}</div>
+        <div><b>Video FPS:</b> ${v.fps || '--'} · <b>Total Frames:</b> ${v.total_frames || '--'} · <b>Duration:</b> ${(v.duration_sec || 0).toFixed(1)}s</div>
+        <div><b>Frames Sampled &amp; Inferred:</b> ${s.sampled_frames_processed || 0}</div>
+        <div><b>Unique Person Tracks:</b> ${s.persons_detected || 0}</div>
+        <div><b>Vehicles &amp; Obstructions:</b> ${(s.vehicles_detected || 0) + (s.obstructions_detected || 0)}</div>
+      `;
+    }
+
+    function startPolling(missionId) {
+      stopPolling();
+      $('#progress-wrap').style.display = 'block';
+      pollInterval = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/aerial/missions/${missionId}/status`);
+          const statusData = await res.json();
+          const prog = statusData.progress || 0;
+          $('#progress-fill').style.width = prog + '%';
+          $('#progress-num').textContent = prog + '%';
+          $('#progress-stage').textContent = `Processing: Status ${statusData.status} (${prog}% completed)`;
+
+          if (statusData.status === 'COMPLETED' || statusData.status === 'FAILED') {
+            stopPolling();
+            toast(`Mission ${statusData.status}: ${statusData.total_tracks || 0} tracks isolated`);
+            loadMissionDetails(missionId);
+            loadMissionsList();
+          }
+        } catch (e) {
+          stopPolling();
+        }
+      }, 1500);
+    }
+
+    function stopPolling() {
+      if (pollInterval) {
+        clearInterval(pollInterval);
+        pollInterval = null;
+      }
+    }
+
+    // Submit form handler
+    $('#mission-form').onsubmit = async (e) => {
+      e.preventDefault();
+      const fileInput = $('#m-file');
+      if (!fileInput.files.length) return toast('Please select an aerial video or image');
+
+      const fd = new FormData();
+      fd.append('file', fileInput.files[0]);
+      fd.append('name', $('#m-name').value);
+      fd.append('telemetry', $('#m-telemetry').value);
+
+      toast('Uploading drone mission media to YOLOv8 async pipeline…');
+      $('#btn-upload-mission').disabled = true;
+
+      try {
+        const res = await fetch('/api/aerial/upload', {
+          method: 'POST',
+          body: fd
+        });
+        const data = await res.json();
+        $('#btn-upload-mission').disabled = false;
+
+        if (data.mission_id) {
+          toast(`Mission ${data.mission_id} registered. Frame sampling started.`);
+          currentMissionId = data.mission_id;
+          startPolling(data.mission_id);
+          loadMissionsList();
+        } else {
+          toast('Error: ' + (data.error || 'Upload failed'));
+        }
+      } catch (err) {
+        $('#btn-upload-mission').disabled = false;
+        toast('Upload failed: ' + err.message);
+      }
+    };
+
+    // Candidate Action Handlers
+    async function sendAction(actionName) {
+      if (!currentMissionId || !selectedTrackId) return toast('Select a track candidate first');
+      try {
+        const res = await fetch(`/api/aerial/missions/${currentMissionId}/action`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            candidate_id: selectedTrackId,
+            action: actionName,
+            notes: 'Reviewed by disaster coordinator'
+          })
+        });
+        const d = await res.json();
+        toast(`Candidate #${selectedTrackId} updated: ${actionName}`);
+        loadMissionDetails(currentMissionId);
+      } catch (err) {
+        toast('Error sending action: ' + err.message);
+      }
+    }
+
+    $('#act-verify').onclick = () => sendAction('verify');
+    $('#act-fp').onclick = () => sendAction('false_positive');
+    $('#act-rescue').onclick = () => sendAction('rescue');
+
+    $('#mission-select').onchange = (e) => {
+      if (e.target.value) {
+        loadMissionDetails(e.target.value);
+      }
+    };
+
+    $('#btn-refresh-missions').onclick = () => {
+      loadMissionsList();
+      toast('Refreshed mission records');
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initMiniMap();
+      loadMissionsList();
+    });
+  </script>
+</body>
+</html>

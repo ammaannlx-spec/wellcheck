@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Security &amp; Action Audit Log – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div class="eyebrow">Accountability &amp; Governance</div>
+    <h1>System Audit Log</h1>
+    <p class="muted">Immutable record of every coordinator verification, team dispatch, alert issuance, and permission change.</p>
+
+    <div id="out"></div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    listPage({
+      api: '/admin/audit',
+      cols: ['ID', 'Time', 'User', 'Action', 'Details']
+    });
+  </script>
+</body>
+</html>

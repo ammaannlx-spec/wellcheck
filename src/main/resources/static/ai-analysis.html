@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Analysis &amp; Prioritisation – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+      <div>
+        <div class="eyebrow">Machine Learning Core</div>
+        <h1 style="margin:0 0 4px 0">AI Analysis, Duplicate Detection &amp; Prioritisation</h1>
+        <p class="muted" style="margin:0">NLP Report Clustering, TF-IDF Duplicate Detection, and Threat-to-Life Risk Scoring.</p>
+      </div>
+      <button class="btn" id="trigger-ai">⚡ Re-run Clustering &amp; Deduplication</button>
+    </div>
+
+    <div class="grid g2" style="gap:24px;">
+      <!-- AI Incident Clusters -->
+      <div class="card">
+        <h3>Report Clusters (DBSCAN + TF-IDF)</h3>
+        <p class="muted" style="font-size:13px; margin:0 0 12px 0;">Aggregated nearby citizen reports sharing common incident signatures.</p>
+        
+        <div id="clusters-out">
+          <div class="sk"></div>
+        </div>
+      </div>
+
+      <!-- Duplicate Detection -->
+      <div class="card">
+        <h3>AI Duplicate Detection (Spatial + Semantic)</h3>
+        <p class="muted" style="font-size:13px; margin:0 0 12px 0;">Pairs of reports identified as duplicate submissions from ground citizens.</p>
+
+        <div id="duplicates-out">
+          <div class="sk"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Priority Scoring Model -->
+    <div class="card" style="margin-top:24px;">
+      <h3>Transparent Priority Scoring Model</h3>
+      <p class="muted" style="font-size:13px; margin:0 0 12px 0;">Transparent criteria ranking emergencies strictly by threat to human life.</p>
+      
+      <div class="grid g4" style="gap:12px;">
+        <div style="padding:12px; background:#FEF2F2; border-left:4px solid var(--crit); border-radius:4px;">
+          <b style="color:var(--crit)">CRITICAL</b>
+          <div style="font-size:13px; margin-top:4px;">Direct threat to life, people trapped in rising water or collapsed structure, rapid flooding.</div>
+        </div>
+        <div style="padding:12px; background:#FFFBEB; border-left:4px solid var(--high); border-radius:4px;">
+          <b style="color:var(--high)">HIGH</b>
+          <div style="font-size:13px; margin-top:4px;">Major arterial road blockage, electrical substation inundation, hospital transit cut off.</div>
+        </div>
+        <div style="padding:12px; background:#EFF6FF; border-left:4px solid var(--p); border-radius:4px;">
+          <b style="color:var(--p)">MEDIUM</b>
+          <div style="font-size:13px; margin-top:4px;">Waterlogging in open grounds, fallen trees without blockage, localized utility disruptions.</div>
+        </div>
+        <div style="padding:12px; background:#F0FDF4; border-left:4px solid var(--low); border-radius:4px;">
+          <b style="color:var(--low)">LOW</b>
+          <div style="font-size:13px; margin-top:4px;">Minor debris, localized drainage slowdowns with no life safety risk.</div>
+        </div>
+      </div>
+
+      <p class="card" style="background:var(--lb); margin-top:16px; font-size:13px;">
+        ⓘ <b>Human-in-the-Loop Guardrail:</b> AI prioritisation is purely advisory. Authorized emergency coordinators make all final decisions before rescue team dispatch.
+      </p>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    async function loadAI() {
+      const cOut = $('#clusters-out');
+      const dOut = $('#duplicates-out');
+
+      // Fetch clusters
+      const cRes = await fetch('/api/admin/ai/run', { method: 'POST' }).then(r => r.json()).catch(() => null);
+      const clusters = (cRes && cRes.clusters) ? cRes.clusters : [];
+
+      if (!clusters.length) {
+        cOut.innerHTML = '<div class="empty">No incident clusters formed. Clusters appear automatically when multiple citizen reports share geographic proximity and semantic similarity.</div>';
+      } else {
+        cOut.innerHTML = clusters.map(c => `
+          <div style="padding:12px; border:1px solid var(--bd); border-radius:6px; margin-bottom:10px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b>Cluster #${c.cluster_id} · ${c.title_summary}</b>
+              <span class="badge b-crit">${c.report_count} Reports</span>
+            </div>
+            <div style="font-size:13px; margin:4px 0;"><b>Category:</b> ${c.primary_category} · <b>Radius:</b> ${c.radius_meters}m · <b>Confidence:</b> ${(c.confidence*100).toFixed(0)}%</div>
+            <div class="muted" style="font-size:12px;">Reports: ${c.reports ? c.reports.join(', ') : ''}</div>
+          </div>
+        `).join('');
+      }
+
+      // Fetch duplicates
+      const dups = await fetch('/api/admin/ai/duplicates', { method: 'POST' }).then(r => r.json()).catch(() => []);
+      if (!dups || !dups.length) {
+        dOut.innerHTML = '<div class="empty">No duplicate reports detected. All submitted citizen reports represent distinct geographical incidents.</div>';
+      } else {
+        dOut.innerHTML = dups.map(d => `
+          <div style="padding:12px; border:1px solid var(--bd); border-radius:6px; margin-bottom:10px; background:#fffbeb;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <b>Duplicate Match (${d.primary_id} ↔ ${d.duplicate_id})</b>
+              <span class="badge b-high">${(d.confidence*100).toFixed(0)}% Match</span>
+            </div>
+            <div style="font-size:13px; margin:4px 0;"><b>Separation:</b> ${d.distance_meters}m · <b>Similarity:</b> ${(d.text_similarity*100).toFixed(0)}%</div>
+            <div class="muted" style="font-size:12px;">Primary: "${d.primary_title}" <br>Duplicate: "${d.duplicate_title}"</div>
+            <div style="font-size:12px; color:var(--crit); margin-top:4px;"><b>Recommendation:</b> ${d.recommendation}</div>
+          </div>
+        `).join('');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadAI);
+
+    $('#trigger-ai').onclick = async () => {
+      toast('Running DBSCAN clustering & TF-IDF duplicate analysis…');
+      await loadAI();
+      toast('Analysis refreshed with latest ground reports');
+    };
+  </script>
+</body>
+</html>

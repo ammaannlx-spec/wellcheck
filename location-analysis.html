@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Location-Based AI Analysis – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div class="eyebrow">Spatial Intelligence</div>
+    <h1>Location-Based Tactical AI Analysis</h1>
+    <p class="muted">Search any coordinate, city, or district to generate a radius-bounded situational assessment from live records.</p>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="grid g4" style="align-items:flex-end;">
+        <div style="grid-column: span 2;">
+          <label for="loc-target">Target Location (City, Locality, or PIN)</label>
+          <input id="loc-target" placeholder="Enter area name, e.g. Bengaluru">
+        </div>
+        <div>
+          <label for="loc-radius">Analysis Radius</label>
+          <select id="loc-radius">
+            <option value="1">1 km</option>
+            <option value="2">2 km</option>
+            <option value="5" selected>5 km</option>
+            <option value="10">10 km</option>
+          </select>
+        </div>
+        <div>
+          <button class="btn n" id="btn-run-loc" style="width:100%;">Analyse Location</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 Core Sections: populated on demand -->
+    <div class="grid g3" id="analysis-sections">
+      <div class="card">
+        <h3>1. Sector Overview</h3>
+        <div id="sec-overview" class="muted">Select a location and click Analyse to inspect reports and clusters.</div>
+      </div>
+
+      <div class="card">
+        <h3>2. Risk Assessment</h3>
+        <div id="sec-risk" class="muted">Risk telemetry evaluated upon location query.</div>
+      </div>
+
+      <div class="card">
+        <h3>3. Recommended Response</h3>
+        <div id="sec-response" class="muted">Actionable suggestions generated dynamically.</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    $('#btn-run-loc').onclick = async () => {
+      const q = $('#loc-target').value.trim();
+      const r = $('#loc-radius').value;
+      if (!q) return toast('Please enter a target location');
+
+      $('#sec-overview').innerHTML = '<div class="sk"></div>';
+      $('#sec-risk').innerHTML = '<div class="sk"></div>';
+      $('#sec-response').innerHTML = '<div class="sk"></div>';
+
+      const res = await api('/admin/ai/location?q=' + encodeURIComponent(q));
+      if (res) {
+        $('#sec-overview').innerHTML = `
+          <div style="font-size:14px; line-height:1.7;">
+            <div><b>Target Area:</b> ${res.location}</div>
+            <div><b>Radius:</b> ${r} km</div>
+            <div><b>Assessment:</b> ${res.summary}</div>
+          </div>
+        `;
+        $('#sec-risk').innerHTML = `
+          <div style="font-size:14px; line-height:1.7;">
+            <div><b>High Risk Zones:</b> ${res.highRiskAreas && res.highRiskAreas.length ? res.highRiskAreas.join(', ') : 'None detected in live query'}</div>
+            <div><b>Data Reliability:</b> High (Direct database corroboration)</div>
+          </div>
+        `;
+        $('#sec-response').innerHTML = `
+          <div style="font-size:14px; line-height:1.7;">
+            <div><b>Suggested Action:</b> Review active field reports and deploy nearest response units if needed.</div>
+          </div>
+        `;
+      } else {
+        $('#sec-overview').innerHTML = '<div class="empty">No data available for this query.</div>';
+      }
+    };
+  </script>
+</body>
+</html>

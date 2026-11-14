@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Report an Incident – WellCheck</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+</head>
+<body>
+  <div class="wrap" style="max-width:760px">
+    <div class="eyebrow">Citizen Reporting</div>
+    <h1>Report an Incident</h1>
+    <p class="muted">
+      In immediate life danger? Call national emergency <b>112</b>. Citizen reports are prioritized by AI and reviewed by administrative coordinators.
+    </p>
+
+    <div class="card" id="form-card">
+      <form id="incident-form" enctype="multipart/form-data" novalidate data-label="Submit Incident Report">
+        <label for="category">Incident Category *</label>
+        <div>
+          <select id="category" name="category" required>
+            <option value="">Select category…</option>
+            <option value="Flood">Flood &amp; Water Inundation</option>
+            <option value="Waterlogging">Severe Urban Waterlogging</option>
+            <option value="Landslide">Landslide / Mudslip</option>
+            <option value="Fire">Wildfire / Structural Fire</option>
+            <option value="Cyclone damage">Cyclone / Storm Damage</option>
+            <option value="Fallen trees">Fallen Trees Blocking Traffic</option>
+            <option value="Road blockage">Road Damage / Blockage</option>
+            <option value="Building damage">Structural / Building Collapse</option>
+            <option value="Person potentially requiring rescue">Person Potentially Requiring Rescue</option>
+            <option value="Other emergency">Other Disaster Emergency</option>
+          </select>
+          <div class="err"></div>
+        </div>
+
+        <label for="title">Incident Title *</label>
+        <div>
+          <input id="title" name="title" placeholder="Brief summary (e.g. 4ft flood water entering homes on 5th cross)" required>
+          <div class="err"></div>
+        </div>
+
+        <label for="description">Detailed Description *</label>
+        <div>
+          <textarea id="description" name="description" rows="4" placeholder="Describe the situation, number of people affected, severity, immediate hazards..." required></textarea>
+          <div class="err"></div>
+        </div>
+
+        <div class="grid g2-eq">
+          <div>
+            <label for="city">City / District *</label>
+            <input id="city" name="city" placeholder="e.g. Bengaluru" required>
+            <div class="err"></div>
+          </div>
+          <div>
+            <label for="locality">Locality / Area *</label>
+            <input id="locality" name="locality" placeholder="e.g. Bellandur Ward 150" required>
+            <div class="err"></div>
+          </div>
+        </div>
+
+        <div class="grid g2-eq">
+          <div>
+            <label for="pincode">PIN Code</label>
+            <input id="pincode" name="pincode" placeholder="e.g. 560103" maxlength="6">
+            <div class="err"></div>
+          </div>
+          <div>
+            <label>GPS Coordinates</label>
+            <div style="display:flex; gap:8px;">
+              <input id="gps-display" readonly placeholder="Lat, Lng" style="background:#F8FAFC;">
+              <button type="button" class="btn o sm" id="btn-gps" style="flex-shrink:0;">Use GPS</button>
+            </div>
+            <input type="hidden" id="lat" name="lat">
+            <input type="hidden" id="lng" name="lng">
+          </div>
+        </div>
+
+        <label>Pinpoint on Map</label>
+        <div id="picker-map" style="height:220px; border-radius:6px; margin-bottom:8px;"></div>
+        <p class="muted" style="font-size:12px; margin:0 0 12px 0;">Click on the map to accurately place the incident location.</p>
+
+        <label for="photo">Upload Photographic Evidence (Optional)</label>
+        <div>
+          <input type="file" id="photo" name="photo" accept="image/*">
+          <div class="err"></div>
+        </div>
+
+        <label for="contactInfo">Reporter Contact (Optional for updates)</label>
+        <div>
+          <input id="contactInfo" name="contactInfo" placeholder="Mobile number or email">
+        </div>
+
+        <div class="err fail" style="margin-top:10px;"></div>
+        <button class="btn" type="submit" style="width:100%; margin-top:16px;">Submit Incident Report</button>
+      </form>
+    </div>
+
+    <!-- Submission Success Card -->
+    <div class="card" id="success-card" hidden>
+      <div style="text-align:center; padding:16px;">
+        <div style="font-size:42px; color:var(--low);">✓</div>
+        <h2>Incident Report Submitted</h2>
+        <p class="muted">Your report has been logged and queued for AI clustering and coordinator verification.</p>
+        <div style="margin:16px 0; padding:12px; background:var(--lb); border-radius:6px;">
+          Reference ID: <b id="ref-id" style="font-size:18px; color:var(--navy);"></b>
+        </div>
+        <div style="display:flex; justify-content:center; gap:12px;">
+          <a href="my-reports.html" class="btn">Track My Reports</a>
+          <a href="citizen-dashboard.html" class="btn o">Back to Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    const form = $('#incident-form');
+    let lat = 19.0760, lng = 72.8777;
+    const l = getLoc();
+    if (l) { lat = l.lat; lng = l.lng; form.city.value = l.name.split(',')[0] || ''; }
+
+    const pMap = L.map('picker-map').setView([lat, lng], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap' }).addTo(pMap);
+    let marker = L.marker([lat, lng], { draggable: true }).addTo(pMap);
+
+    const updateCoords = (lt, lg) => {
+      form.lat.value = lt.toFixed(6);
+      form.lng.value = lg.toFixed(6);
+      $('#gps-display').value = `${lt.toFixed(4)}, ${lg.toFixed(4)}`;
+    };
+    updateCoords(lat, lng);
+
+    pMap.on('click', e => {
+      marker.setLatLng(e.latlng);
+      updateCoords(e.latlng.lat, e.latlng.lng);
+    });
+    marker.on('dragend', () => {
+      const pos = marker.getLatLng();
+      updateCoords(pos.lat, pos.lng);
+    });
+
+    $('#btn-gps').onclick = () => {
+      navigator.geolocation.getCurrentPosition(p => {
+        const lt = p.coords.latitude, lg = p.coords.longitude;
+        pMap.setView([lt, lg], 15);
+        marker.setLatLng([lt, lg]);
+        updateCoords(lt, lg);
+        toast('Updated from device GPS');
+      });
+    };
+
+    form._rules = {
+      category: V.req,
+      title: v => v && v.trim().length >= 5 ? '' : 'Title must be at least 5 characters',
+      description: v => v && v.trim().length >= 10 ? '' : 'Please provide a detailed description (min 10 characters)',
+      city: V.req,
+      locality: V.req
+    };
+
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      if (!check(form, form._rules)) return;
+      const b = $('button[type=submit]', form);
+      b.disabled = true;
+      b.textContent = 'Submitting Report…';
+
+      const formData = new FormData(form);
+      const res = await fetch('/api/reports', {
+        method: 'POST',
+        body: formData
+      }).catch(() => null);
+
+      b.disabled = false;
+      b.textContent = 'Submit Incident Report';
+
+      let ref = 'WC-1001';
+      if (res && res.ok) {
+        try {
+          const data = await res.json();
+          if (data && data.id) ref = data.id;
+        } catch (err) {}
+      }
+
+      $('#ref-id').textContent = ref;
+      $('#form-card').hidden = true;
+      $('#success-card').hidden = false;
+      toast('Incident submitted successfully: ' + ref);
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Disaster Map – WellCheck</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+      <div>
+        <div class="eyebrow">Geographic Information System</div>
+        <h1 style="margin:0 0 4px 0">Interactive Disaster Map</h1>
+        <p class="muted" style="margin:0">Verified disaster hazard points, road closures, and operational relief shelters.</p>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn o sm" id="locate-me">◎ Locate Me</button>
+        <a href="report-incident.html" class="btn crit sm">Report Incident Here</a>
+      </div>
+    </div>
+
+    <!-- Filters Strip -->
+    <div class="card" style="margin-bottom:14px; padding:12px;">
+      <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
+        <span style="font-weight:700; font-size:14px; color:var(--navy)">Filter Layers:</span>
+        <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-size:13px; cursor:pointer;"><input type="checkbox" id="f-flood" checked> Floods</label>
+        <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-size:13px; cursor:pointer;"><input type="checkbox" id="f-landslide" checked> Landslides</label>
+        <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-size:13px; cursor:pointer;"><input type="checkbox" id="f-fire" checked> Wildfires</label>
+        <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-size:13px; cursor:pointer;"><input type="checkbox" id="f-roads" checked> Road Blockages</label>
+        <label style="display:inline-flex; align-items:center; gap:4px; margin:0; font-size:13px; cursor:pointer;"><input type="checkbox" id="f-relief" checked> Relief Shelters</label>
+      </div>
+    </div>
+
+    <!-- Map Canvas -->
+    <div id="map" style="height:72vh; border-radius:8px;"></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    let loc = getLoc() || { name: 'Mumbai, Maharashtra', lat: 19.0760, lng: 72.8777 };
+    const map = L.map('map').setView([loc.lat, loc.lng], 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors' }).addTo(map);
+
+    const layerGroup = L.layerGroup().addTo(map);
+    const col = { critical: '#DC2626', high: '#EA580C', medium: '#D97706', low: '#16A34A' };
+
+    let cacheData = null;
+
+    async function loadMarkers() {
+      layerGroup.clearLayers();
+      if (!cacheData) {
+        cacheData = await api(`/map?lat=${loc.lat}&lng=${loc.lng}`);
+      }
+      const d = cacheData;
+      
+      const showFlood = $('#f-flood').checked;
+      const showLandslide = $('#f-landslide').checked;
+      const showFire = $('#f-fire').checked;
+      const showRoads = $('#f-roads').checked;
+      const showRelief = $('#f-relief').checked;
+
+      // Render Incidents
+      (d?.incidents || []).forEach(inc => {
+        if (!inc.lat || !inc.lng) return;
+        const cat = (inc.category || '').toLowerCase();
+        if (cat.includes('flood') && !showFlood) return;
+        if (cat.includes('landslide') && !showLandslide) return;
+        if (cat.includes('fire') && !showFire) return;
+
+        const marker = L.circleMarker([inc.lat, inc.lng], {
+          color: col[inc.severity] || '#2563EB',
+          radius: 9,
+          fillOpacity: 0.85
+        });
+        marker.bindPopup(`
+          <div style="font-size:14px">
+            <span class="badge b-${inc.severity}">${inc.severity}</span>
+            <h4 style="margin:6px 0 4px 0">${inc.title}</h4>
+            <div><b>Category:</b> ${inc.category}</div>
+            <div><b>Status:</b> ${inc.status}</div>
+            <div style="font-size:12px; color:#64748B; margin-top:4px;">Verified by District Coordinator</div>
+          </div>
+        `);
+        layerGroup.addLayer(marker);
+      });
+
+      // Render Road Blockages
+      if (showRoads) {
+        (d?.roads || []).forEach(rd => {
+          if (!rd.lat || !rd.lng) return;
+          const marker = L.circleMarker([rd.lat, rd.lng], {
+            color: '#DC2626',
+            radius: 8,
+            fillOpacity: 0.85
+          });
+          marker.bindPopup(`
+            <div style="font-size:14px">
+              <span class="badge b-crit">Road ${rd.status}</span>
+              <h4 style="margin:6px 0 4px 0">${rd.road}</h4>
+              <div><b>Cause:</b> ${rd.cause}</div>
+              <div><b>Detour:</b> ${rd.alternate || 'See route guidance'}</div>
+            </div>
+          `);
+          layerGroup.addLayer(marker);
+        });
+      }
+
+      // Render Relief Centres
+      if (showRelief) {
+        (d?.reliefCentres || []).forEach(rel => {
+          if (!rel.lat || !rel.lng) return;
+          const rMarker = L.marker([rel.lat, rel.lng]);
+          rMarker.bindPopup(`
+            <div style="font-size:14px">
+              <span class="badge b-low">Relief Shelter</span>
+              <h4 style="margin:6px 0 4px 0">${rel.name}</h4>
+              <div><b>Capacity:</b> ${rel.occupied || 0} / ${rel.capacity || 500} occupied</div>
+              <div><b>Contact:</b> ${rel.contact || 'District Command'}</div>
+              <div style="margin-top:6px"><a href="roads-routes.html" class="btn sm">Route Here</a></div>
+            </div>
+          `);
+          layerGroup.addLayer(rMarker);
+        });
+      }
+    }
+
+    loadMarkers();
+
+    ['f-flood', 'f-landslide', 'f-fire', 'f-roads', 'f-relief'].forEach(id => {
+      $('#' + id).onchange = loadMarkers;
+    });
+
+    $('#locate-me').onclick = () => {
+      navigator.geolocation.getCurrentPosition(p => {
+        const c = [p.coords.latitude, p.coords.longitude];
+        map.setView(c, 14);
+        L.marker(c).addTo(map).bindPopup('You are here').openPopup();
+      });
+    };
+  </script>
+</body>
+</html>

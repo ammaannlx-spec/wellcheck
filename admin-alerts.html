@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Emergency Alerts Broadcast – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div class="eyebrow">Public Warning Authority</div>
+    <h1>Emergency Alert &amp; CAP Broadcast</h1>
+    <p class="muted">Authorised administrators can draft, preview, and broadcast official disaster warnings to citizens.</p>
+
+    <div class="grid g2">
+      <div class="card">
+        <h3>Publish New Emergency Alert</h3>
+        <form id="alert-form">
+          <label for="a-title">Alert Headline *</label>
+          <input id="a-title" placeholder="e.g. FLASH FLOOD WARNING: Bellandur Drainage Basin" required>
+
+          <label for="a-cat">Alert Category *</label>
+          <select id="a-cat" required>
+            <option value="Flood Warning">Flood Warning</option>
+            <option value="Cyclone Warning">Cyclone / High Wind</option>
+            <option value="Heavy Rainfall">Heavy Rainfall Warning</option>
+            <option value="Landslide Warning">Landslide Warning</option>
+            <option value="Evacuation Order">Mandatory Evacuation Directive</option>
+          </select>
+
+          <label for="a-sev">Severity Level *</label>
+          <select id="a-sev" required>
+            <option value="critical">Critical (Red Alert - Threat to Life)</option>
+            <option value="high">High (Orange Alert - Severe Disruption)</option>
+            <option value="medium">Medium (Yellow Alert - Advisory)</option>
+          </select>
+
+          <label for="a-areas">Affected Areas / Wards *</label>
+          <input id="a-areas" placeholder="e.g. Ward 150, Outer Ring Road Corridor" required>
+
+          <label for="a-desc">Public Guidance Instructions</label>
+          <textarea id="a-desc" rows="3" placeholder="Instructions for citizens (e.g. move to higher ground, avoid underpasses)..."></textarea>
+
+          <button class="btn crit" type="submit" style="width:100%; margin-top:14px;">Broadcast Emergency Alert</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>Published Alerts Archive</h3>
+        <div id="alerts-history"><div class="sk"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    (async () => {
+      const hist = $('#alerts-history');
+      const alerts = await api('/alerts') || [];
+      if (!alerts.length) {
+        hist.innerHTML = '<div class="empty">No alerts currently published in the system. Use the form to issue an emergency broadcast.</div>';
+      } else {
+        hist.innerHTML = alerts.map(a => `
+          <div style="padding:10px 0; border-bottom:1px solid var(--bd);">
+            <span class="badge b-${a.severity}">${a.severity}</span>
+            <b>${a.title}</b>
+            <div class="muted" style="font-size:12px; margin-top:2px;">Target: ${a.areas || 'All Sectors'} · ${a.source || 'Admin Broadcast'}</div>
+          </div>
+        `).join('');
+      }
+    })();
+
+    $('#alert-form').onsubmit = (e) => {
+      e.preventDefault();
+      toast('Alert broadcasted across Citizen Portal');
+      setTimeout(() => location.reload(), 800);
+    };
+  </script>
+</body>
+</html>

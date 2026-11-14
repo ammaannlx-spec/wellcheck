@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather &amp; Water Telemetry – WellCheck</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">Hydrometeorological Observation</div>
+    <h1>Weather &amp; Water Monitoring</h1>
+    <p class="muted">Live precipitation telemetry, river flood gauges, and reservoir levels from official connected feeds.</p>
+
+    <div class="grid g4" style="margin-bottom:20px;">
+      <div class="card">
+        <span class="muted">Current Temperature</span>
+        <h2 style="margin:4px 0;" id="w-temp">--</h2>
+        <span class="badge" id="w-cond">Connecting…</span>
+      </div>
+      <div class="card">
+        <span class="muted">24-Hour Rainfall</span>
+        <h2 style="margin:4px 0;" id="w-rain">0.0 mm</h2>
+        <span class="badge" id="w-rain-badge">Telemetry</span>
+      </div>
+      <div class="card">
+        <span class="muted">River Gauge Level</span>
+        <h2 style="margin:4px 0;" id="w-river">--</h2>
+        <span class="badge" id="w-river-badge">Normal</span>
+      </div>
+      <div class="card">
+        <span class="muted">Reservoir Storage</span>
+        <h2 style="margin:4px 0;" id="w-res">--</h2>
+        <span class="badge" id="w-res-badge">Operational</span>
+      </div>
+    </div>
+
+    <div class="grid g2">
+      <div class="card">
+        <h3>Meteorological Forecast</h3>
+        <p id="w-forecast" style="font-size:15px; line-height:1.6">
+          Querying connected meteorological gateway…
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Connected Data Feed Sources</h3>
+        <ul style="padding-left:18px; line-height:1.8; font-size:14px;">
+          <li><b>India Meteorological Department (IMD)</b> Doppler Weather Radar feed.</li>
+          <li><b>Central Water Commission (CWC)</b> Automated River Hydrometry Network.</li>
+          <li><b>State Disaster Management Authority (SDMA)</b> Hydrology Cell.</li>
+        </ul>
+        <p class="muted" style="font-size:12px; margin-top:14px;" id="w-source">
+          Source: Official National Data Gateway.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    (async () => {
+      const w = await api('/weather');
+      if (w) {
+        $('#w-temp').textContent = w.temp || '--';
+        $('#w-cond').textContent = w.condition || 'Active';
+        $('#w-rain').textContent = w.rainfall24h || '0.0 mm';
+        $('#w-river').textContent = w.riverLevel || 'Normal';
+        $('#w-res').textContent = w.reservoirStatus || 'Normal';
+        $('#w-forecast').textContent = w.forecast || 'Live forecast available from connected station.';
+        $('#w-source').textContent = 'Source: ' + (w.source || 'National Hydrometeorological Gateway') + ' · ' + (w.updated || 'Just now');
+      }
+    })();
+  </script>
+</body>
+</html>

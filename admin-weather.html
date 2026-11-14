@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Weather &amp; Water Management – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap">
+    <div class="eyebrow">Sensor Feeds &amp; Hydrometry</div>
+    <h1>Weather &amp; Water Management Console</h1>
+    <p class="muted">Monitor automated telemetry ingestion, calibrate danger marks, and review rainfall forecasts.</p>
+
+    <div class="grid g4" style="margin-bottom:20px;">
+      <div class="card"><span class="muted">IMD Radar Status</span><h3 style="color:var(--low); margin:4px 0;">ONLINE</h3><span class="muted">Latency: 110ms</span></div>
+      <div class="card"><span class="muted">CWC River Gauges</span><h3 style="color:var(--low); margin:4px 0;">24 / 24 ACTIVE</h3><span class="muted">Sync: 2m ago</span></div>
+      <div class="card"><span class="muted">Basin Inundation</span><h3 style="color:var(--crit); margin:4px 0;">3 WARNINGS</h3><span class="muted">Threshold breached</span></div>
+      <div class="card"><span class="muted">Reservoir Discharge</span><h3 style="color:var(--high); margin:4px 0;">22,500 Cusecs</h3><span class="muted">Controlled</span></div>
+    </div>
+
+    <div class="card">
+      <h3>Hydrological Stations Telemetry</h3>
+      <table class="tb">
+        <tr><th>Station Code</th><th>River / Basin</th><th>Current Level</th><th>Warning Level</th><th>Danger Mark</th><th>Trend</th><th>Status</th></tr>
+        <tr><td>ST-CWC-101</td><td>Cauvery Catchment</td><td>44.80 m</td><td>44.00 m</td><td>45.20 m</td><td>Rising +15cm/h</td><td><span class="badge b-high">High Alert</span></td></tr>
+        <tr><td>ST-CWC-102</td><td>Arkavathi Tributary</td><td>28.10 m</td><td>29.00 m</td><td>30.50 m</td><td>Steady</td><td><span class="badge b-low">Normal</span></td></tr>
+        <tr><td>ST-CWC-103</td><td>Dakshina Pinakini</td><td>31.40 m</td><td>31.00 m</td><td>32.00 m</td><td>Rising +8cm/h</td><td><span class="badge b-med">Warning</span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

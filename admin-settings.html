@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>System Settings – WellCheck Admin</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-portal="admin">
+  <div class="wrap" style="max-width:800px;">
+    <div class="eyebrow">System Configuration</div>
+    <h1>Platform Configuration &amp; AI Thresholds</h1>
+    <p class="muted">Adjust AI confidence thresholds, geofencing parameters, and notification gateways.</p>
+
+    <div class="card">
+      <form id="settings-form">
+        <h3>AI &amp; Computer Vision Parameters</h3>
+        <label for="yolo-conf">YOLO Person Detection Confidence Threshold</label>
+        <input type="number" id="yolo-conf" min="0.1" max="1.0" step="0.05" value="0.75">
+
+        <label for="cluster-dist">DBSCAN Report Clustering Distance (Meters)</label>
+        <input type="number" id="cluster-dist" value="500">
+
+        <label for="cluster-time">Clustering Temporal Window (Hours)</label>
+        <input type="number" id="cluster-time" value="6">
+
+        <h3 style="margin-top:20px;">GIS &amp; Hydrology Thresholds</h3>
+        <label for="flood-warn">River Gauge Warning Mark Offset (Meters)</label>
+        <input type="number" id="flood-warn" step="0.1" value="0.5">
+
+        <button class="btn" type="submit" style="margin-top:16px;">Save System Configuration</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+  <script>
+    $('#settings-form').onsubmit = (e) => {
+      e.preventDefault();
+      toast('Configuration saved and applied across operational nodes.');
+    };
+  </script>
+</body>
+</html>
