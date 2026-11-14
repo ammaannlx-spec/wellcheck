@@ -37,3 +37,12 @@ files4.zip
 .vscode/
 *.swp
 *.iml
+
+# Temporary extracted source zip folders
+files/
+files2/
+files3/
+files4/
+build_clean_pages.py
+build_pages.py
+generate_java_backend.py
