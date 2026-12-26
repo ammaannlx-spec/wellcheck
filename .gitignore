@@ -30,6 +30,8 @@ files4.zip
 
 # Environment & Secrets
 .env
+.env.*
+!.env.example
 *.log
 
 # IDE & Editor files
