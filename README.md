@@ -17,7 +17,7 @@ The platform provides two dedicated, independent portals:
 
 ## 🚀 Canonical GitHub Repositories Reference
 
-Each core capability is mapped to its canonical open-source reference (detailed in [`GITHUB_REPOSITORIES.md`](file:///c:/Users/amana/OneDrive/Desktop/pbl/GITHUB_REPOSITORIES.md)):
+Each core capability is mapped to its canonical open-source reference (detailed in [`GITHUB_REPOSITORIES.md`](GITHUB_REPOSITORIES.md)):
 
 | Feature | Canonical Open-Source GitHub Repository | Integration Role |
 | :--- | :--- | :--- |
@@ -38,43 +38,43 @@ Each core capability is mapped to its canonical open-source reference (detailed 
 Every feature has its own dedicated HTML page adhering strictly to the clean government portal visual design (light theme, navy headings, medium-blue buttons, subtle borders, soft shadows):
 
 ### Citizen Pages (17 Pages)
-1. [`index.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/index.html) – Homepage with angled disaster hero panels, geocoding search, and GPS detection
-2. [`login.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/login.html) – Citizen authentication
-3. [`register.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/register.html) – Citizen registration with password strength meter
-4. [`forgot-password.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/forgot-password.html) – Password recovery
-5. [`citizen-dashboard.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/citizen-dashboard.html) – Local situational dashboard with mini-map and quick actions
-6. [`citizen-map.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/citizen-map.html) – Interactive Leaflet disaster map with category filters
-7. [`report-incident.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/report-incident.html) – Georeferenced incident reporting with map coordinate picker
-8. [`my-reports.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/my-reports.html) – Complaint tracking table with reference numbers
-9. [`report-details.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/report-details.html) – Detailed dossier and verification timeline
-10. [`alerts.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/alerts.html) – Official public warnings filtered by severity
-11. [`weather-water.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/weather-water.html) – 24h rainfall, river water levels vs danger mark, reservoir telemetry
-12. [`roads-routes.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/roads-routes.html) – Safe route guidance bypassing reported flood blockages
-13. [`relief-centres.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/relief-centres.html) – Operational shelter directory with capacity occupancy meters
-14. [`safety-guides.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/safety-guides.html) – Multi-hazard safety guides (before/during/after)
-15. [`notifications.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/notifications.html) – Citizen notification centre
-16. [`about.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/about.html) – Platform mission, architecture, and disclaimer
-17. [`contact.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/contact.html) – Emergency helplines (112, 1070) & contact form
+1. [`index.html`](index.html) – Homepage with angled disaster hero panels, geocoding search, and GPS detection
+2. [`login.html`](login.html) – Citizen authentication
+3. [`register.html`](register.html) – Citizen registration with password strength meter
+4. [`forgot-password.html`](forgot-password.html) – Password recovery
+5. [`citizen-dashboard.html`](citizen-dashboard.html) – Local situational dashboard with mini-map and quick actions
+6. [`citizen-map.html`](citizen-map.html) – Interactive Leaflet disaster map with category filters
+7. [`report-incident.html`](report-incident.html) – Georeferenced incident reporting with map coordinate picker
+8. [`my-reports.html`](my-reports.html) – Complaint tracking table with reference numbers
+9. [`report-details.html`](report-details.html) – Detailed dossier and verification timeline
+10. [`alerts.html`](alerts.html) – Official public warnings filtered by severity
+11. [`weather-water.html`](weather-water.html) – 24h rainfall, river water levels vs danger mark, reservoir telemetry
+12. [`roads-routes.html`](roads-routes.html) – Safe route guidance bypassing reported flood blockages
+13. [`relief-centres.html`](relief-centres.html) – Operational shelter directory with capacity occupancy meters
+14. [`safety-guides.html`](safety-guides.html) – Multi-hazard safety guides (before/during/after)
+15. [`notifications.html`](notifications.html) – Citizen notification centre
+16. [`about.html`](about.html) – Platform mission, architecture, and disclaimer
+17. [`contact.html`](contact.html) – Emergency helplines (112, 1070) & contact form
 
 ### Admin Operations Pages (18 Pages)
-1. [`admin-login.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/admin-login.html) – Restricted login for disaster coordinators & field officers
-2. [`admin-dashboard.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/admin-dashboard.html) – Operations command room with KPI stats & Chart.js severity breakdown
-3. [`admin-live-map.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/admin-live-map.html) – Fullscreen GIS operational command map
-4. [`incident-management.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/incident-management.html) – Review, verify, adjust priority, and resolve incidents
-5. [`citizen-reports.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/citizen-reports.html) – Citizen submission triage queue
-6. [`ai-analysis.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/ai-analysis.html) – AI Report Clustering (DBSCAN) & transparent priority scoring
-7. [`location-analysis.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/location-analysis.html) – 1km/2km/5km/10km radius tactical area assessment
-8. [`aerial-search.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/aerial-search.html) – Drone AI person detection, ByteTrack tracking, and observable rescue indicators
-9. [`admin-weather-water.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/admin-weather-water.html) – Telemetry station management and river danger thresholds
-10. [`admin-roads-routes.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/admin-roads-routes.html) – Road status coordination & green corridor management
-11. [`rescue-teams.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/rescue-teams.html) – NDRF, SDRF, and Civil Defence unit roster
-12. [`rescue-assignment.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/rescue-assignment.html) – Mission dispatch console matching teams to critical incidents
-13. [`admin-relief-centres.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/admin-relief-centres.html) – Shelter logistics and supply replenishment
-14. [`admin-alerts.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/admin-alerts.html) – CAP broadcast console for issuing official warnings
-15. [`data-sources.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/data-sources.html) – External integration health monitor (IMD, CWC, SEOC)
-16. [`audit-log.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/audit-log.html) – Immutable governance log of all administrative actions
-17. [`user-management.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/user-management.html) – Role-based access control (RBAC) user administration
-18. [`admin-settings.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/admin-settings.html) – System configuration & AI detection confidence thresholds
+1. [`admin-login.html`](admin-login.html) – Restricted login for disaster coordinators & field officers
+2. [`admin-dashboard.html`](admin-dashboard.html) – Operations command room with KPI stats & Chart.js severity breakdown
+3. [`admin-live-map.html`](admin-live-map.html) – Fullscreen GIS operational command map
+4. [`incident-management.html`](incident-management.html) – Review, verify, adjust priority, and resolve incidents
+5. [`citizen-reports.html`](citizen-reports.html) – Citizen submission triage queue
+6. [`ai-analysis.html`](ai-analysis.html) – AI Report Clustering (DBSCAN) & transparent priority scoring
+7. [`location-analysis.html`](location-analysis.html) – 1km/2km/5km/10km radius tactical area assessment
+8. [`aerial-search.html`](aerial-search.html) – Drone AI person detection, ByteTrack tracking, and observable rescue indicators
+9. [`admin-weather-water.html`](admin-weather-water.html) – Telemetry station management and river danger thresholds
+10. [`admin-roads-routes.html`](admin-roads-routes.html) – Road status coordination & green corridor management
+11. [`rescue-teams.html`](rescue-teams.html) – NDRF, SDRF, and Civil Defence unit roster
+12. [`rescue-assignment.html`](rescue-assignment.html) – Mission dispatch console matching teams to critical incidents
+13. [`admin-relief-centres.html`](admin-relief-centres.html) – Shelter logistics and supply replenishment
+14. [`admin-alerts.html`](admin-alerts.html) – CAP broadcast console for issuing official warnings
+15. [`data-sources.html`](data-sources.html) – External integration health monitor (IMD, CWC, SEOC)
+16. [`audit-log.html`](audit-log.html) – Immutable governance log of all administrative actions
+17. [`user-management.html`](user-management.html) – Role-based access control (RBAC) user administration
+18. [`admin-settings.html`](admin-settings.html) – System configuration & AI detection confidence thresholds
 
 ---
 
@@ -83,7 +83,7 @@ Every feature has its own dedicated HTML page adhering strictly to the clean gov
 For local configuration, copy `.env.example` to `.env` and supply your own database credentials. Keep the local file out of version control.
 
 ### Option A: Zero-Setup Static Browser Mode
-All pages include embedded resilience fallbacks. Simply double-click [`index.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/index.html) or [`admin-dashboard.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/admin-dashboard.html) in any browser to immediately test all UI flows, Leaflet maps, and search queries.
+All pages include embedded resilience fallbacks. Simply double-click [`index.html`](index.html) or [`admin-dashboard.html`](admin-dashboard.html) in any browser to immediately test all UI flows, Leaflet maps, and search queries.
 
 ### Option B: Run Java Spring Boot Backend
 ```powershell
