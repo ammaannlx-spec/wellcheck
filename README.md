@@ -80,6 +80,8 @@ Every feature has its own dedicated HTML page adhering strictly to the clean gov
 
 ## 🛠 Running the Application
 
+For local configuration, copy `.env.example` to `.env` and supply your own database credentials. Keep the local file out of version control.
+
 ### Option A: Zero-Setup Static Browser Mode
 All pages include embedded resilience fallbacks. Simply double-click [`index.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/index.html) or [`admin-dashboard.html`](file:///c:/Users/amana/OneDrive/Desktop/pbl/admin-dashboard.html) in any browser to immediately test all UI flows, Leaflet maps, and search queries.
 
